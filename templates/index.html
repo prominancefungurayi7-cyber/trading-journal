@@ -10,7 +10,7 @@
   if (localStorage.getItem('tl-theme') === 'light') document.documentElement.classList.add('light');
 </script>
 
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
 <style>
@@ -24,45 +24,45 @@
 }
 
 :root {
-  --bg:       #080c14;
-  --bg1:      #0d1321;
-  --bg2:      #111827;
-  --bg3:      #1a2236;
-  --border:   #1e2d45;
-  --accent:   #00d4ff;
-  --accent2:  #7b61ff;
-  --green:    #00e5a0;
-  --red:      #ff4566;
-  --yellow:   #ffd166;
-  --orange:   #ff8c42;
-  --text:     #e2e8f0;
-  --muted:    #64748b;
-  --font-h:   'Syne', sans-serif;
-  --font-m:   'Space Mono', monospace;
-  --sidebar:  240px;
-  --radius:   12px;
-  --radius-sm: 8px;
-  --shadow:   0 4px 24px rgba(0,0,0,0.35);
-  --shadow-lg: 0 12px 48px rgba(0,0,0,0.5);
+  --bg:       #0f172a;
+  --bg1:      #1e293b;
+  --bg2:      #334155;
+  --bg3:      #475569;
+  --border:   #334155;
+  --accent:   #3b82f6;
+  --accent2:  #8b5cf6;
+  --green:    #10b981;
+  --red:      #ef4444;
+  --yellow:   #f59e0b;
+  --orange:   #f97316;
+  --text:     #f1f5f9;
+  --muted:    #94a3b8;
+  --font-h:   'Space Grotesk', sans-serif;
+  --font-m:   'Inter', sans-serif;
+  --sidebar:  260px;
+  --radius:   16px;
+  --radius-sm: 10px;
+  --shadow:   0 4px 20px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 40px rgba(0,0,0,0.4);
 }
 
 /* Light mode overrides */
 html.light {
-  --bg:       #f0f4f8;
+  --bg:       #f8fafc;
   --bg1:      #ffffff;
-  --bg2:      #f8fafc;
-  --bg3:      #e9eef5;
-  --border:   #cbd5e1;
-  --accent:   #0284c7;
-  --accent2:  #7b61ff;
+  --bg2:      #f1f5f9;
+  --bg3:      #e2e8f0;
+  --border:   #e2e8f0;
+  --accent:   #2563eb;
+  --accent2:  #7c3aed;
   --green:    #059669;
   --red:      #dc2626;
   --yellow:   #d97706;
   --orange:   #ea580c;
   --text:     #0f172a;
   --muted:    #64748b;
-  --shadow:   0 4px 24px rgba(0,0,0,0.10);
-  --shadow-lg: 0 12px 48px rgba(0,0,0,0.18);
+  --shadow:   0 4px 20px rgba(0,0,0,0.08);
+  --shadow-lg: 0 10px 40px rgba(0,0,0,0.12);
 }
 
 html {
@@ -221,11 +221,12 @@ body::before {
    ============================================= */
 .balance-card {
   background: linear-gradient(135deg, var(--accent), var(--accent2));
-  border-radius: 10px;
-  padding: 14px 16px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  padding: 16px 18px;
+  margin-bottom: 14px;
   position: relative;
   overflow: hidden;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 }
 
 .balance-card::before {
@@ -417,7 +418,7 @@ html.light .toggle-thumb { transform: translateX(16px); }
 
 .stats-grid2 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -851,8 +852,8 @@ tbody tr:hover td { background: var(--bg2); }
   white-space: nowrap;
 }
 .btn-primary:hover {
-  background: #1ce0ff;
-  box-shadow: 0 0 22px rgba(0,212,255,0.35);
+  background: #60a5fa;
+  box-shadow: 0 0 22px rgba(59, 130, 246, 0.4);
   transform: translateY(-1px);
 }
 
@@ -965,12 +966,12 @@ tbody tr:hover td { background: var(--bg2); }
 .form-select:focus,
 .form-textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
   background: var(--bg1);
 }
 
-.form-input.error { border-color: var(--red); }
-.form-input.success { border-color: var(--green); }
+.form-input.error { border-color: var(--red); background: rgba(239, 68, 68, 0.05); }
+.form-input.success { border-color: var(--green); background: rgba(16, 185, 129, 0.05); }
 
 .form-hint {
   font-size: 0.62rem;
@@ -1379,6 +1380,10 @@ tbody tr:hover td { background: var(--bg2); }
 /* =============================================
    RESPONSIVE
    ============================================= */
+@media (max-width: 1024px) {
+  .stats-grid2 { grid-template-columns: repeat(3, 1fr); }
+}
+
 @media (max-width: 900px) {
   .sidebar { transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); box-shadow: 4px 0 40px rgba(0,0,0,0.5); }
@@ -1386,7 +1391,8 @@ tbody tr:hover td { background: var(--bg2); }
   .sidebar-overlay.open { display: block; }
   .hamburger { display: flex; align-items: center; }
   .main { margin-left: 0 !important; padding: 24px 20px; padding-top: 68px; }
-  .stats-grid, .stats-grid2 { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stats-grid2 { grid-template-columns: repeat(2, 1fr); }
   .charts-row { grid-template-columns: 1fr; }
   .detail-grid { grid-template-columns: 1fr; }
   .analytics-grid { grid-template-columns: 1fr; }
@@ -1397,7 +1403,8 @@ tbody tr:hover td { background: var(--bg2); }
 }
 
 @media (max-width: 600px) {
-  .stats-grid, .stats-grid2 { grid-template-columns: 1fr 1fr; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .stats-grid2 { grid-template-columns: 1fr; }
   .section-header { flex-direction: column; align-items: flex-start; }
   .filter-bar { width: 100%; }
   .search-input { min-width: 100%; }
@@ -1405,10 +1412,15 @@ tbody tr:hover td { background: var(--bg2); }
   th, td { padding: 10px 9px; }
   table { font-size: 0.71rem; }
   .page-title { font-size: 1.4rem; }
+  .logo-mark { font-size: 1.2rem; }
+  .balance-card { padding: 12px 14px; }
+  .balance-value { font-size: 1.1rem; }
 }
 
 @media (max-width: 400px) {
   .stats-grid, .stats-grid2 { grid-template-columns: 1fr; }
+  .page-title { font-size: 1.2rem; }
+  .btn-primary, .btn-secondary { padding: 10px 16px; font-size: 0.75rem; }
 }
 </style>
 </head>
@@ -1551,6 +1563,7 @@ tbody tr:hover td { background: var(--bg2); }
   </div>
   <div class="flex gap-2 items-center">
     <button class="btn-icon" onclick="showToast('Refreshing data…','info')" title="Refresh">↺</button>
+    <a href="/export" class="btn-secondary" title="Export to CSV">📥 Export</a>
     <a href="/add_trade" class="btn-primary">＋ &nbsp;Log Trade</a>
   </div>
 </div>
@@ -1635,6 +1648,13 @@ tbody tr:hover td { background: var(--bg2); }
         {% if stats.avg_profit >= 0 %}+{% endif %}{{ stats.avg_profit }}
       </div>
       <div class="stat-sub">Per trade expectancy</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">📊</div>
+      <div class="stat-label">Max Drawdown</div>
+      <div class="stat-value red">{{ stats.max_drawdown }}%</div>
+      <div class="stat-sub">Peak to trough decline</div>
     </div>
   </div>
 

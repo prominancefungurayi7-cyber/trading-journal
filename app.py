@@ -1,6 +1,8 @@
-from flask import Flask, render_template, request, redirect, jsonify
+from flask import Flask, render_template, request, redirect, jsonify, send_file
 import sqlite3
 from datetime import datetime
+import csv
+import io
 
 app = Flask(__name__)
 DATABASE = "trading_journal.db"
@@ -81,8 +83,28 @@ def compute_stats(trades):
         avg_profit=round(sum(pls) / total, 2),
         profit_factor=round(profit_factor, 2) if profit_factor != float('inf') else '∞',
         consecutive_wins=max_wins,
-        consecutive_losses=max_losses
+        consecutive_losses=max_losses,
+        max_drawdown=round(max_drawdown(trades), 2) if total > 0 else 0
     )
+
+def max_drawdown(trades):
+    """Calculate maximum drawdown from equity curve"""
+    if not trades:
+        return 0
+    sorted_trades = sorted(trades, key=lambda x: x["date"])
+    equity = 0
+    peak = 0
+    max_dd = 0
+    
+    for t in sorted_trades:
+        equity += t["profit_loss"]
+        if equity > peak:
+            peak = equity
+        drawdown = (peak - equity) / peak * 100 if peak > 0 else 0
+        if drawdown > max_dd:
+            max_dd = drawdown
+    
+    return max_dd
 
 # ---------------- DASHBOARD ----------------
 @app.route("/")
@@ -291,6 +313,41 @@ def analytics():
                            dow_stats=dow_stats,
                            emotion_stats=emotion_stats,
                            trades=trades)
+
+# ---------------- EXPORT TRADES ----------------
+@app.route("/export")
+def export_trades():
+    conn = get_db()
+    trades = conn.execute("SELECT * FROM trades ORDER BY date DESC").fetchall()
+    conn.close()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['ID', 'Asset', 'Type', 'Entry', 'Stop Loss', 'Take Profit', 'Exit Price', 
+                    'Lot Size', 'Strategy', 'Timeframe', 'Session', 'Risk', 'Reward', 
+                    'Profit/Loss', 'R:R Ratio', 'Emotion Before', 'Emotion After', 
+                    'Mistakes', 'Notes', 'Date', 'Status'])
+    
+    # Data
+    for trade in trades:
+        writer.writerow([
+            trade['id'], trade['asset'], trade['trade_type'], trade['entry'],
+            trade['stop_loss'], trade['take_profit'], trade['exit_price'],
+            trade['lot_size'], trade['strategy'], trade['timeframe'], trade['session'],
+            trade['risk'], trade['reward'], trade['profit_loss'], trade['rr_ratio'],
+            trade['emotion_before'], trade['emotion_after'], trade['mistakes'],
+            trade['notes'], trade['date'], trade['status']
+        ])
+    
+    output.seek(0)
+    return send_file(
+        io.BytesIO(output.getvalue().encode('utf-8')),
+        mimetype='text/csv',
+        as_attachment=True,
+        download_name=f'trading_journal_{datetime.now().strftime("%Y%m%d")}.csv'
+    )
 
 # ---------------- RUN ----------------
 if __name__ == "__main__":
