@@ -1,6 +1,6 @@
 # Trade Journal
 
-Install installers/JournalSetup.exe on Windows for the current user. Launch Trade Journal once and leave its console running. Close the console to stop it. Allow the browser to open automatically. The local address requires a fresh session on each launch.
+Install installers/JournalSetup.exe on Windows for the current user. Launch Trade Journal once. It opens in its own Edge or Chrome window. Keep the window open while using Android. The local address requires a fresh session on each launch.
 
 Open one 64-bit MetaTrader 5 terminal and sign in there. The journal checks for the running terminal every ten seconds. No trading permission, journal password or broker credentials are needed. This journal never sends orders. The desktop terminal must have the account history available. The account menu separates manual entries and server/login/currency combinations. The default view follows the terminal until an account is selected explicitly.
 

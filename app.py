@@ -53,7 +53,7 @@ import webbrowser
 from pathlib import Path
 from contextlib import closing
 from math import isfinite
-from flask import abort
+from flask import abort, send_file
 import bridge
 import model
 from functools import lru_cache
@@ -93,6 +93,11 @@ def private(response):
     response.headers.update({"Cache-Control":"no-store","Referrer-Policy":"no-referrer",
                              "X-Frame-Options":"DENY"})
     return response
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_file(Path(__file__).with_name("journal.ico"))
 
 
 @app.get("/")
@@ -219,9 +224,32 @@ if __name__ == "__main__":
         print("Ready", MetaTrader5.__version__, numpy.__version__)
         sys.exit()
     from waitress import create_server
-    server = create_server(app,host="127.0.0.1",port=port)
+    import threading
+    import ctypes
+    def notice(message):
+        ctypes.windll.user32.MessageBoxW(None, message, "Trade Journal", 0x40)
+
+    try:
+        server = create_server(app,host="127.0.0.1",port=port)
+    except OSError:
+        notice("Trade Journal is already running or port 5786 is in use.")
+        sys.exit(1)
     bridge.start(get_db)
-    webbrowser.open(home+"?pair="+key)
-    server.run()
+    threading.Thread(target=server.run,daemon=True).start()
+    url = home+"?pair="+key
+    browsers = [Path(os.environ.get(root,"")) / path for root in
+                ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
+                for path in ("Microsoft/Edge/Application/msedge.exe","Google/Chrome/Application/chrome.exe")]
+    browser = next((p for p in browsers if p.is_file()),None)
+    if not browser:
+        notice("Install Microsoft Edge or Chrome to open Trade Journal.")
+        sys.exit(1)
+    profile = Path(os.environ["LOCALAPPDATA"])/"Trade Journal"/"Window"
+    try:
+        subprocess.run([str(browser),"--user-data-dir="+str(profile),"--app="+url,
+                        "--no-first-run","--no-default-browser-check","--disable-background-mode",
+                        "--disable-features=msEdgeFirstRunExperience","--window-size=1350,900"])
+    finally:
+        server.close()
 
 
