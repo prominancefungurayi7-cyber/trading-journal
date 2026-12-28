@@ -150,10 +150,13 @@ dialog[open],section,article{animation:slide .2s ease-out}
 <div class="row between"><h1 id="heading">Overview</h1><nav id="filters"><select id="period" aria-label="Period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><input placeholder="Search trades" id="search" type="search"></nav></div><div class="muted" id="balance"></div><div id="welcome" hidden>
 <section id="intro"><svg viewBox="0 0 360 230" aria-hidden="true"><g fill="none" stroke="#fff" opacity=".13"><path d="M0 20h360M30 0v230"/><path d="M0 58h360M90 0v230"/><path d="M0 96h360M150 0v230"/><path d="M0 134h360M210 0v230"/><path d="M0 172h360M270 0v230"/><path d="M0 210h360M330 0v230"/></g><g fill="#6cf0d2"><rect x="12" y="141" width="16" height="36" rx="3"/><rect x="19" y="124" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="47" y="124" width="16" height="36" rx="3"/><rect x="54" y="107" width="2" height="70"/></g><g fill="#ffabbf"><rect x="82" y="138" width="16" height="36" rx="3"/><rect x="89" y="121" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="117" y="110" width="16" height="36" rx="3"/><rect x="124" y="93" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="152" y="85" width="16" height="36" rx="3"/><rect x="159" y="68" width="2" height="70"/></g><g fill="#ffabbf"><rect x="187" y="102" width="16" height="36" rx="3"/><rect x="194" y="85" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="222" y="84" width="16" height="36" rx="3"/><rect x="229" y="67" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="257" y="58" width="16" height="36" rx="3"/><rect x="264" y="41" width="2" height="70"/></g><g fill="#ffabbf"><rect x="292" y="72" width="16" height="36" rx="3"/><rect x="299" y="55" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="327" y="42" width="16" height="36" rx="3"/><rect x="334" y="25" width="2" height="70"/></g><path d="M3 211Q126 201 185 163T353 105" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button> <button onclick="showSample()">Explore sample journal →</button></section>
 <div class="grid" id="steps"><article><b>01 / CONNECT</b><h2>Open one terminal</h2><p>Keep a single MT5 terminal running. The connection indicator turns green when the account is ready.</p></article><article><b>02 / REVIEW</b><h2>Review your trades</h2><p>Choose a closed position to record your strategy, emotions and notes.</p></article><article><b>03 / ANALYZE</b><h2>Track performance</h2><p>Compare results by symbol, session and strategy. View monthly profits and drawdowns in Analytics.</p></article></div></div><div id="workspace" hidden>
-<div id="overview" class="grid split">
-<section><div class="row between"><h2>Trading calendar</h2><div class="row"><button id="backMonth" aria-label="Previous month">‹</button><b id="monthLabel"></b><button id="nextMonth" aria-label="Next month">›</button></div></div>
-<div id="calendar"></div><small>Daily net results · Choose a trading day to open its trades.</small></section>
-<section id="summary"><div id="review"></div><footer><h2>Live exposure</h2><div id="exposure"></div></footer></section></div>
+<div id="overview">
+<div id="monthDesk"></div>
+<div class="grid split desk">
+<section><div class="row between"><h2>Daily results</h2><div class="row"><button id="backMonth" aria-label="Previous month">‹</button><b id="monthLabel"></b><button id="nextMonth" aria-label="Next month">›</button></div></div>
+<div id="calendar"></div><small>Select a day to review its trades. Deeper colors show larger results.</small></section>
+<section id="summary"><h2>Market contribution</h2><small>Monthly net by instrument</small><div id="markets"></div>
+<footer><h2>Live exposure</h2><div id="exposure"></div></footer></section></div></div>
 <div class="grid performance" id="metrics"></div>
 <div class="grid split performance"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
@@ -193,7 +196,7 @@ function changeMonth(delta){
 }
 $('backMonth').onclick=()=>changeMonth(-1)
 $('nextMonth').onclick=()=>changeMonth(1)
-$('dayFilter').onclick=()=>{focusDay='';page=0;render()}
+$('dayFilter').onclick=()=>{assetMonth=null;focusDay='';page=0;render()}
 function calendar(trades,active,live){
  const daily=new Map()
  let total=0,count=0
@@ -214,20 +217,50 @@ function calendar(trades,active,live){
   html+='<button '+(v===undefined?'disabled':'data-date="'+date+'" class="'+tone(v)+'" title="'+num(v)+'"')+'>'+d+'<span>'+(v===undefined?'':(v>0?'+':'')+compact.format(v))+'</span></button>'
  }
  $('calendar').innerHTML=html
- const amounts=[...daily.values()]
- const wins=amounts.filter(v=>v>0).length
- const share=daily.size?Math.round(wins*100/daily.size):0
+ const monthTrades=trades.filter(t=>t.date.startsWith(month))
+ const byAsset=new Map(),counts=new Map()
+ let won=0,peak=0,draw=0,net=0
+ for(const t of monthTrades){
+   const d=t.date.slice(0,10)
+   counts.set(d,(counts.get(d)||0)+1)
+   byAsset.set(t.asset,(byAsset.get(t.asset)||0)+t.profit_loss)
+   if(t.profit_loss>0)won++
+   net+=t.profit_loss;peak=Math.max(peak,net);draw=Math.max(draw,peak-net)
+ }
+ const amounts=[...daily.values()],max=Math.max(.01,...amounts.map(Math.abs))
  const money=v=>(v>0?'+':'')+num(v)
- const extreme=fn=>daily.size?money(fn(...amounts)):'—'
- $('review').innerHTML=`<h2>Monthly net P&L</h2><strong class="${tone(total)}">${money(total)}</strong>
- <small>${count} trades · ${daily.size} active days</small>
- <div class="row"><div class="ring" style="--share:${share}%"><b>${daily.size?share+'%':'—'}</b></div>
- <div><b>Profitable days</b><br><small>${wins} of ${daily.size} trading days</small></div></div>
- <dl><div><dt>Best day</dt><dd>${extreme(Math.max)}</dd></div>
- <div><dt>Worst day</dt><dd>${extreme(Math.min)}</dd></div></dl>`
+ const days=amounts.filter(v=>v>0).length
+ for(const cell of $('calendar').querySelectorAll('[data-date]')){
+    const day=cell.dataset.date,v=daily.get(day),n=counts.get(day)
+    cell.style.setProperty('--strength',(5+Math.abs(v)/max*19)+'%')
+    cell.insertAdjacentHTML('beforeend','<small>'+n+(n===1?' trade':' trades')+'</small>')
+    cell.setAttribute('aria-label',day+' · '+money(v)+' · '+n+' trades')
+ }
+ const rate=count?Math.round(100*won/count):0
+ const bars=Array.from({length:new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth(),0)).getUTCDate()},(_,i)=>{
+    const date=month+'-'+String(i+1).padStart(2,'0'),v=daily.get(date)
+    return '<button '+(v===undefined?'disabled':'data-date="'+date+'" title="'+date+' · '+money(v)+'" aria-label="'+date+' · '+money(v)+'"')+'><i style="height:'+Math.max(2,Math.abs(v||0)/max*46)+'%;'+(v<0?'top':'bottom')+':50%"></i></button>'
+ }).join('')
+ $('monthDesk').innerHTML=`<div class="profit"><div><small>Net P&L · ${$('monthLabel').textContent}</small>
+ <strong>${money(total)}</strong><small>${count} closed trades · ${daily.size} days</small></div><div class="hist">${bars}</div></div>
+ <div><small>Win rate</small><strong>${count?rate+'%':'—'}</strong><div class="track"><div style="width:${rate}%"></div></div><small>${won} won · ${count-won} other</small></div>
+ <div><small>Profitable days</small><strong>${days} <em>/ ${daily.size}</em></strong><small>${daily.size?Math.round(100*days/daily.size)+'% of active days':'No trading activity'}</small></div>
+ <div><small>Max drawdown</small><strong>${num(draw)}</strong><small>From monthly peak</small></div>`
+ const ranked=[...byAsset].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
+ const top=Math.abs(ranked[0]?.[1])||1
+ $('markets').innerHTML=ranked.map(([name,v])=>`<button data-symbol="${esc(name)}"><div class="row between"><b>${esc(name)}</b><b class="${tone(v)}">${money(v)}</b></div><div class="track"><div class="${tone(v)}" style="width:${100*Math.abs(v)/top}%"></div></div></button>`).join('')||'<p class="muted">No trades this month</p>'
  $('exposure').innerHTML=active?'<strong>'+num(live.positions.reduce((a,t)=>a+t.profit_loss,0))+'</strong><small>Floating P&L · '+live.positions.length+' open positions</small>':'<p class="muted">Connect MT5 to view open positions.</p>'
 }
-$('calendar').onclick=e=>{
+let assetMonth=null
+$('markets').onclick=e=>{
+ const item=e.target.closest('[data-symbol]')
+ if(!item)return
+ document.querySelector('[data-tab="Trades"]').click()
+ assetMonth={asset:item.dataset.symbol,month}
+ $('mode').value='closed'
+ render()
+}
+$('monthDesk').onclick=$('calendar').onclick=e=>{
  const day=e.target.closest('[data-date]')
  if(!day)return
  document.querySelector('[data-tab="Trades"]').click()
@@ -236,7 +269,7 @@ $('calendar').onclick=e=>{
  render()
 }
 for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>{
- focusDay='';page=0;$('search').value='';$('period').value='0'
+ assetMonth=null;focusDay='';page=0;$('search').value='';$('period').value='0'
  window.scrollTo(0,0)
  document.body.dataset.view=button.dataset.tab
  $('heading').textContent=button.dataset.tab
@@ -282,11 +315,12 @@ function render(dataOverride){
  const {account,rows,live}=data, active=account&&account===live.account&&Date.now()/1000-live.updated<35&&live.message==='MT5 connected'
  if(previousAccount!==account){
     month=rows.reduce((latest,t)=>t.date>latest?t.date:latest,'').slice(0,7)||new Date().toISOString().slice(0,7)
-    previousAccount=account;focusDay='';page=0
+    previousAccount=account;assetMonth=null;focusDay='';page=0
  }
  if($('mode').value==='open'||$('period').value!=='0')focusDay=''
- $('dayFilter').hidden=!focusDay
- $('dayFilter').textContent=focusDay+' · Clear date ×'
+ if($('mode').value==='open'||$('period').value!=='0')assetMonth=null
+ $('dayFilter').hidden=!focusDay&&!assetMonth
+ $('dayFilter').textContent=(assetMonth?assetMonth.asset+' · '+assetMonth.month:focusDay)+' · Clear ×'
  const fresh=!account&&!rows.length&&document.body.dataset.view==='Overview'
  $('welcome').hidden=!fresh
  for(const id of ['filters','balance','workspace'])$(id).hidden=fresh
@@ -349,7 +383,7 @@ function render(dataOverride){
  return
  }
  const open=$('mode').value==='open'
- list=open?(active?live.positions.filter(match):[]):closed.filter(t=>!focusDay||t.date.startsWith(focusDay)).reverse()
+ list=open?(active?live.positions.filter(match):[]):closed.filter(t=>assetMonth?t.asset===assetMonth.asset&&t.date.startsWith(assetMonth.month):!focusDay||t.date.startsWith(focusDay)).reverse()
  page=Math.min(page,Math.max(0,Math.ceil(list.length/15)-1))
  $('rows').innerHTML=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}</td><td>${esc(t.trade_type)}</td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
  $('empty').hidden=!!list.length
