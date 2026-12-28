@@ -1,5 +1,6 @@
-﻿$ErrorActionPreference='Stop'
+$ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
+New-Item -ItemType Directory -Force installers | Out-Null
 $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 $sdk="$env:LOCALAPPDATA\Android\Sdk"
 $b="$sdk\build-tools\36.0.0"
@@ -22,7 +23,7 @@ if(!(Test-Path $key)){
  & "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore $key -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 3650 -dname "CN=Android Debug"
  Check-Build
 }
-& "$b\apksigner.bat" sign --ks $key --ks-pass pass:android --out Journal.apk "$dir\aligned.apk"
+& "$b\apksigner.bat" sign --ks $key --ks-pass pass:android --out installers/Journal.apk "$dir\aligned.apk"
 Check-Build
-& "$b\apksigner.bat" verify Journal.apk
+& "$b\apksigner.bat" verify installers/Journal.apk
 Check-Build
