@@ -106,6 +106,29 @@ def dashboard():
     return render_template("journal.html")
 
 
+@app.get("/example")
+@lru_cache(maxsize=1)
+def example():
+    from datetime import timedelta,timezone
+    from random import Random
+    rng=Random(73)
+    rows=[]
+    for day in range(140):
+        start=datetime(2025,9,1,tzinfo=timezone.utc)+timedelta(days=day)
+        if start.weekday()>4:
+            continue
+        for i in range(1+rng.randrange(3)):
+            opened=start+timedelta(hours=7+4*i,minutes=rng.randrange(60))
+            asset,price=rng.choice([("XAUUSD",3500),("EURUSD",1.17),("USDJPY",148),("GBPUSD",1.32)])
+            pnl=round(rng.uniform(-180,230),2)
+            side=rng.choice(["Buy","Sell"])
+            rows.append(dict(asset=asset,trade_type=side,entry=price,lot_size=.1,exit_price=None,
+                profit_loss=pnl,date=(opened+timedelta(minutes=45)).isoformat(),opened=opened.isoformat(),
+                strategy=rng.choice(["Breakout","Pullback","Retest"]),status="closed"))
+    return dict(rows=rows,model=model.evaluate(rows),account="Example · USD",
+                live=dict(message="Sample journal",updated=0,account="",positions=[]))
+
+
 @app.get("/data")
 def data():
     snapshot = bridge.state.copy()

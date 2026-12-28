@@ -145,10 +145,10 @@ dialog[open],section,article{animation:slide .2s ease-out}
 <div id="theme" role="group" aria-label="Appearance">
 <button data-theme="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Light</button>
 <button data-theme="dark"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg>Dark</button></div></header>
-<main>
+<main><div id="sampleBanner" hidden><b>Sample journal · Simulated trades in USD</b><button onclick="leaveSample()">Exit sample</button></div>
 <div class="row between"><span id="status" role="status"></span><select aria-label="Account" id="account"></select></div>
 <div class="row between"><h1 id="heading">Overview</h1><nav id="filters"><select id="period" aria-label="Period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><input placeholder="Search trades" id="search" type="search"></nav></div><div class="muted" id="balance"></div><div id="welcome" hidden>
-<section id="intro"><svg viewBox="0 0 360 230" aria-hidden="true"><g fill="none" stroke="#fff" opacity=".13"><path d="M0 20h360M30 0v230"/><path d="M0 58h360M90 0v230"/><path d="M0 96h360M150 0v230"/><path d="M0 134h360M210 0v230"/><path d="M0 172h360M270 0v230"/><path d="M0 210h360M330 0v230"/></g><g fill="#6cf0d2"><rect x="12" y="141" width="16" height="36" rx="3"/><rect x="19" y="124" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="47" y="124" width="16" height="36" rx="3"/><rect x="54" y="107" width="2" height="70"/></g><g fill="#ffabbf"><rect x="82" y="138" width="16" height="36" rx="3"/><rect x="89" y="121" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="117" y="110" width="16" height="36" rx="3"/><rect x="124" y="93" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="152" y="85" width="16" height="36" rx="3"/><rect x="159" y="68" width="2" height="70"/></g><g fill="#ffabbf"><rect x="187" y="102" width="16" height="36" rx="3"/><rect x="194" y="85" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="222" y="84" width="16" height="36" rx="3"/><rect x="229" y="67" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="257" y="58" width="16" height="36" rx="3"/><rect x="264" y="41" width="2" height="70"/></g><g fill="#ffabbf"><rect x="292" y="72" width="16" height="36" rx="3"/><rect x="299" y="55" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="327" y="42" width="16" height="36" rx="3"/><rect x="334" y="25" width="2" height="70"/></g><path d="M3 211Q126 201 185 163T353 105" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button></section>
+<section id="intro"><svg viewBox="0 0 360 230" aria-hidden="true"><g fill="none" stroke="#fff" opacity=".13"><path d="M0 20h360M30 0v230"/><path d="M0 58h360M90 0v230"/><path d="M0 96h360M150 0v230"/><path d="M0 134h360M210 0v230"/><path d="M0 172h360M270 0v230"/><path d="M0 210h360M330 0v230"/></g><g fill="#6cf0d2"><rect x="12" y="141" width="16" height="36" rx="3"/><rect x="19" y="124" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="47" y="124" width="16" height="36" rx="3"/><rect x="54" y="107" width="2" height="70"/></g><g fill="#ffabbf"><rect x="82" y="138" width="16" height="36" rx="3"/><rect x="89" y="121" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="117" y="110" width="16" height="36" rx="3"/><rect x="124" y="93" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="152" y="85" width="16" height="36" rx="3"/><rect x="159" y="68" width="2" height="70"/></g><g fill="#ffabbf"><rect x="187" y="102" width="16" height="36" rx="3"/><rect x="194" y="85" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="222" y="84" width="16" height="36" rx="3"/><rect x="229" y="67" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="257" y="58" width="16" height="36" rx="3"/><rect x="264" y="41" width="2" height="70"/></g><g fill="#ffabbf"><rect x="292" y="72" width="16" height="36" rx="3"/><rect x="299" y="55" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="327" y="42" width="16" height="36" rx="3"/><rect x="334" y="25" width="2" height="70"/></g><path d="M3 211Q126 201 185 163T353 105" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button> <button onclick="showSample()">Explore sample journal →</button></section>
 <div class="grid" id="steps"><article><b>01 / CONNECT</b><h2>Open one terminal</h2><p>Keep a single MT5 terminal running. The connection indicator turns green when the account is ready.</p></article><article><b>02 / REVIEW</b><h2>Review your trades</h2><p>Choose a closed position to record your strategy, emotions and notes.</p></article><article><b>03 / ANALYZE</b><h2>Track performance</h2><p>Compare results by symbol, session and strategy. View monthly profits and drawdowns in Analytics.</p></article></div></div><div id="workspace" hidden>
 <div id="overview" class="grid split">
 <section><div class="row between"><h2>Trading calendar</h2><div class="row"><button id="backMonth" aria-label="Previous month">‹</button><b id="monthLabel"></b><button id="nextMonth" aria-label="Next month">›</button></div></div>
@@ -163,7 +163,7 @@ dialog[open],section,article{animation:slide .2s ease-out}
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
 <details><summary class="muted">Calculation notes</summary><small>Metrics use completed positions only. Drawdown measures the largest drop in cumulative net P&L in currency units. MT5 times are UTC. Manual times are local.</small></details>
 </div></main>
-<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button id="csv">Export view</button><button id="pair">Android connection</button></div>
+<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button onclick="showSample()">View sample</button><button id="csv">Export view</button><button id="pair">Android connection</button></div>
 <div hidden id="wireless"><p>On the same Wi-Fi, open Android 11+ Developer options → Wireless debugging. Enter the address and port on that screen. For first use, tap Pair device with pairing code and enter its separate port and code below. Keep the pairing screen open.</p>
 <div class="grid split"><label>Phone IPv4<input id="ip" placeholder="192.168.1.12"></label><label>Connection port<input id="port" inputmode="numeric"></label><label>Pairing code<input type="password" id="code" autocomplete="off"></label><label>Pairing port<input id="pairPort" inputmode="numeric"></label></div>
 <button id="wifi" class="primary">Connect Wi-Fi</button> <button id="usb">Use USB</button><p role="status" id="pairStatus"></p></div></dialog>
@@ -258,7 +258,26 @@ async function refresh(){
  render()
  }catch(e){if(id===seq)$('status').textContent='Offline · showing last snapshot'}
 }
-function render(){
+const currentData=()=>data\nlet example=null
+async function showSample(){
+ try{
+   const res=await fetch('/example')
+   example=await res.json()
+   $('manage').close()
+   document.body.classList.add('sample')
+   $('sampleBanner').hidden=false
+   document.querySelector('[data-tab="Overview"]').click()
+ }catch{alert('Sample unavailable. Check the PC connection.')}
+}
+function leaveSample(){
+ example=null
+ document.body.classList.remove('sample')
+ $('sampleBanner').hidden=true
+ document.querySelector('[data-tab="Overview"]').click()
+}
+function render(dataOverride){
+ const data=example||currentData()
+
  if(!data)return
  const {account,rows,live}=data, active=account&&account===live.account&&Date.now()/1000-live.updated<35&&live.message==='MT5 connected'
  if(previousAccount!==account){
@@ -273,7 +292,7 @@ function render(){
  for(const id of ['filters','balance','workspace'])$(id).hidden=fresh
  $('status').classList.toggle('live',live.message==='MT5 connected')
  $('status').textContent=live.message+(live.updated?' · '+new Date(live.updated*1000).toLocaleTimeString():'')
- $('balance').textContent=active?'Balance '+num(live.balance)+'   ·   Equity '+num(live.equity)+'   ·   '+live.positions.length+' open':account?'Saved history · live values unavailable':'Manual journal · results based on recorded net P&L'
+ $('balance').textContent=example?'Simulated results · No account changes':active?'Balance '+num(live.balance)+'   ·   Equity '+num(live.equity)+'   ·   '+live.positions.length+' open':account?'Saved history · live values unavailable':'Manual journal · results based on recorded net P&L'
  if(data.coverage?.fills)$('balance').textContent+=' · '+data.coverage.fills+' fills since '+new Date(data.coverage.first).toISOString().slice(0,10)+' UTC'
  if(document.body.dataset.view==='AI review'){
    const m=data.model
@@ -357,7 +376,7 @@ function plot(values,trades){
  if(values[i]!=null)$('hover').textContent=(dates[i-1]||'Start')+' · '+num(values[i])
  }
 }
-function edit(t={}){
+function edit(t={}){\n if(example){alert('This sample is read-only. Exit the sample to log or edit trades.');return}
  editing={account:t.ticket?data.account:'',id:t.id,ticket:t.ticket}
  $('title').textContent=t.asset||'New manual trade'
  $('detail').textContent=t.ticket?'MT5 #'+t.ticket+' · Net '+num(t.profit_loss)+' · Swap & fees '+num(t.costs):'Enter broker net P&L including all costs.'
@@ -377,7 +396,7 @@ async function post(path,obj){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
  if(!r.ok)throw Error()
 }
-async function save(remove){
+async function save(remove){\n if(example)return
  try{
  await post('/save',{...editing,...Object.fromEntries(new FormData($('form'))),delete:remove})
  $('editor').close();selected=editing.account;page=0;await refresh()
