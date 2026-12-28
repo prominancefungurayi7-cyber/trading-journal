@@ -64,11 +64,14 @@ def analytics(account, sample):
     return model.evaluate([dict(zip(('opened','date','asset','trade_type','profit_loss'),r)) for r in sample])
 
 DATABASE = os.getenv("JOURNAL_DB", str(Path(sys.executable if getattr(sys,"frozen",False) else __file__).with_name("trading_journal.db")))
-init_db()
-with closing(get_db()) as conn, conn:
-    conn.execute("""CREATE TABLE IF NOT EXISTS imported(
-        account TEXT, ticket TEXT, payload TEXT, journal TEXT DEFAULT '{}',
-        PRIMARY KEY(account,ticket))""")
+HOSTED = os.getenv("RENDER")=="true" or os.getenv("JOURNAL_PREVIEW")=="1"
+if not HOSTED:
+    init_db()
+    with closing(get_db()) as conn, conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS imported(
+            account TEXT, ticket TEXT, payload TEXT, journal TEXT DEFAULT '{}',
+            PRIMARY KEY(account,ticket))""")
+    
 
 key = secrets.token_hex(32)
 port = 5786
@@ -77,6 +80,14 @@ home = f"http://127.0.0.1:{port}/"
 
 @app.before_request
 def protect():
+    if request.path == "/health" and request.method in ("HEAD","GET"):
+        return jsonify(status="ok")
+    if HOSTED:
+        if request.method not in ("GET","HEAD") or request.path not in ("/","/data","/example","/favicon.ico"):
+            abort(403)
+        if request.path=="/data":
+            return jsonify(**example(),accounts=["Example · USD"],preview=True)
+        return None
     if request.host != f"127.0.0.1:{port}":
         abort(403)
     if request.args.get("pair") == key:
@@ -240,6 +251,10 @@ def pair():
 
 
 if __name__ == "__main__":
+    if HOSTED:
+        from waitress import serve
+        serve(app,host="0.0.0.0",port=int(os.getenv("PORT","10000")))
+        sys.exit()
     if "--check" in sys.argv:
         import numpy, MetaTrader5, psutil
         client = app.test_client()

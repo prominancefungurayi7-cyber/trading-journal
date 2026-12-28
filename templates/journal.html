@@ -387,6 +387,12 @@ async function refresh(){
  const result=await response.json()
  if(id!==seq)return
  data=result
+ if(result.preview){
+    example=result
+    document.body.classList.add('sample')
+    $('sampleBanner').hidden=false
+    $('sampleBanner').textContent='Hosted preview · Simulated trades only · Read-only'
+ }
  const choices='<option value="">Manual journal</option>'+data.accounts.map(a=>'<option>'+esc(a)+'</option>').join('')
  if($('account').innerHTML!==choices)$('account').innerHTML=choices
  $('account').value=data.account

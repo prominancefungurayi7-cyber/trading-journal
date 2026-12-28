@@ -3,3 +3,4 @@ waitress>=3,<4
 psutil>=6
 MetaTrader5>=5.0.5640; sys_platform == 'win32'
 numpy>=1.26
+gunicorn>=23; sys_platform != "win32"

@@ -4,7 +4,7 @@ Install installers/JournalSetup.exe on Windows for the current user. Launch Trad
 
 Open one 64-bit MetaTrader 5 terminal and sign in there. The journal checks for the running terminal every ten seconds. No trading permission, journal password or broker credentials are needed. This journal never sends orders. The desktop terminal must have the account history available. The account menu separates manual entries and server/login/currency combinations. The default view follows the terminal until an account is selected explicitly.
 
-The installer uses a new trading_journal.db alongside the executable under %LOCALAPPDATA%\Trade Journal. To keep an existing journal, before first launch copy the existing database there with both applications stopped. Never overwrite an existing database without backing it up. Running python app.py from source uses this project's database instead. Install requirements.txt in the Windows Python environment first. The old Procfile is unsuitable for this local desktop application.
+The installer uses a new trading_journal.db alongside the executable under %LOCALAPPDATA%\Trade Journal. To keep an existing journal, before first launch copy the existing database there with both applications stopped. Never overwrite an existing database without backing it up. Running python app.py from source uses this project's database instead. Install requirements.txt in the Windows Python environment first. 
 
 ## Android companion
 
@@ -29,3 +29,7 @@ AI analytics fits regularized logistic regression locally after 150 eligible com
 ## Build and test
 
 Run python -m unittest test_journal and python smoke.py (requires Edge with port 5786 free). Build Android with android.ps1 using Android Studio JBR and SDK 36. Build Windows with python -m PyInstaller TradeJournal.spec and compile Journal.iss in Inno Setup. Use a disposable JOURNAL_DB path for TradeJournal.exe --check.
+
+## Render
+
+Use the Python web service in render.yaml. Existing services should install requirements.txt, run gunicorn app:app and use /health. The Render environment serves a read-only example with simulated trades and model evaluation. Hosted mode does not open the desktop database, pair phones or connect to MT5. Set JOURNAL_PREVIEW=1 to test this mode locally.
