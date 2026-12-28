@@ -1,0 +1,7 @@
+﻿__pycache__/
+build/
+dist/
+*.apk
+*.idsig
+*.db
+*.db-*

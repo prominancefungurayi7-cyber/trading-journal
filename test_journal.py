@@ -1,0 +1,53 @@
+﻿import os
+import tempfile
+import unittest
+from types import SimpleNamespace as Obj
+
+tmp = tempfile.TemporaryDirectory()
+os.environ["JOURNAL_DB"] = os.path.join(tmp.name, "test.db")
+import app
+import bridge
+
+
+def deal(i, side, volume, pnl):
+    return Obj(time_msc=1700000000000+i, ticket=i, position_id=123,
+               symbol="EURUSD", type=side, entry=side, price=1+i/100,
+               volume=volume, commission=-1, swap=0, fee=-.5, profit=pnl)
+
+
+class TestJournal(unittest.TestCase):
+    def test_flow(self):
+        c = app.app.test_client()
+        base = app.home
+        self.assertEqual(c.get(base+"data").status_code,403)
+        c.get(base+"?pair="+app.key)
+        self.assertEqual(c.get(base).status_code,200)
+        rows = [deal(1,0,1,0),deal(2,1,.4,20),deal(3,1,.6,-5)]
+        self.assertFalse(list(bridge.summarize(rows[:2],[])))
+        self.assertFalse(list(bridge.summarize(rows,[Obj(identifier=123)])))
+        a = Obj(server="Demo", login=42, currency="USD", balance=100, equity=100)
+        mt = Obj(account_info=lambda:a,terminal_info=lambda:Obj(connected=True),
+                 positions_get=lambda:[],history_deals_get=lambda *_:rows)
+        bridge.sync(mt,app.get_db)
+        data = c.get(base+"data").json
+        self.assertEqual(data["rows"][0]["profit_loss"],10.5)
+        self.assertAlmostEqual(data["rows"][0]["exit_price"],1.026)
+        note = dict(account=data["account"],ticket="123",notes="review")
+        self.assertEqual(c.post(base+"save",json=note).status_code,204)
+        bridge.sync(mt,app.get_db)
+        a.login = 43
+        bridge.sync(mt,app.get_db)
+        self.assertEqual(len(c.get(base+"data").json["accounts"]),2)
+        a.login = 42
+        bridge.sync(mt,app.get_db)
+        saved = c.get(base+"data").json["rows"]
+        self.assertEqual(len(saved),1)
+        self.assertEqual(saved[0]["notes"],"review")
+        trade = dict(asset="JPY",trade_type="Sell",date="2026-03-01T12:00",entry="10",
+                     stop_loss="11",lot_size="1",exit_price="12",profit_loss="-20")
+        self.assertEqual(c.post(base+"save",json=trade).status_code,204)
+        manual = c.get(base+"data?account=").json["rows"][0]
+        self.assertEqual(manual["rr_ratio"],-2)
+        self.assertEqual(c.post(base+"save",json=dict(trade,entry="nan")).status_code,400)
+        self.assertEqual(c.post(base+"save",json={"id":manual["id"],"delete":True}).status_code,204)
+
