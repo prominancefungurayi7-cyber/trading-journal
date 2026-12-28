@@ -34,7 +34,7 @@ public class Journal extends Activity {
     }
     void prompt(){
         Button button = new Button(this);
-        button.setText("Connect by USB to your trusted PC. Enable USB debugging and run Pair Android on Windows with Journal open. Tap to retry.");
+        button.setText("On your trusted PC open Manage > Android connection. Connect by Wi-Fi using Wireless debugging or USB. Tap to retry.");
         button.setOnClickListener(v -> connect());
         setContentView(button);
     }

@@ -68,3 +68,14 @@ class TestJournal(unittest.TestCase):
         for row in rows[-40:]:
             row["profit_loss"]*=-1
         self.assertLess(evaluate(rows)["accuracy"],50)
+
+    def test_wifi(self):
+        from unittest.mock import patch
+        client=app.app.test_client()
+        client.get(app.home+"?pair="+app.key)
+        params=dict(ip="192.168.1.7",port="38412",pairPort="37771",code="123456")
+        with patch("app.subprocess.run") as run:
+            run.return_value=Obj(stdout="Successfully paired; connected to 192.168.1.7:38412",stderr=b"",returncode=0)
+            self.assertEqual(client.post(app.home+"pair",json=params).status_code,204)
+            self.assertEqual(run.call_args_list[2].args[0][1:4],["-s","192.168.1.7:38412","reverse"])
+            self.assertEqual(client.post(app.home+"pair",json=dict(params,ip="invalid")).status_code,400)

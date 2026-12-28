@@ -168,10 +168,41 @@ def save():
 @app.post("/pair")
 def pair():
     adb = shutil.which("adb") or str(Path(os.environ["LOCALAPPDATA"])/"Android/Sdk/platform-tools/adb.exe")
+    import ipaddress
+    target = []
+    if request.json.get("ip"):
+        try:
+            ip = ipaddress.IPv4Address(request.json["ip"])
+            if not ip.is_private or ip.is_loopback or ip.is_unspecified:
+                abort(400)
+            def endpoint(field):
+                number = int(request.json[field])
+                if not 1 <= number <= 65535:
+                    abort(400)
+                return f"{ip}:{number}"
+            address = endpoint("port")
+            code = request.json.get("code","").strip()
+            if code:
+                if not code.isdecimal() or len(code)!=6:
+                    abort(400)
+                pair_result = subprocess.run([adb,"pair",endpoint("pairPort")], input=code+"\n",
+                                             capture_output=True,text=True,timeout=25,
+                                             creationflags=subprocess.CREATE_NO_WINDOW)
+                if "Successfully paired" not in pair_result.stdout:
+                    abort(409)
+            link = subprocess.run([adb,"connect",address],capture_output=True,text=True,
+                                  timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
+            if "connected to "+address not in link.stdout:
+                abort(503)
+            target = ["-s",address]
+        except (ValueError,KeyError):
+            abort(400)
+        except (OSError,subprocess.TimeoutExpired):
+            abort(503)
     for args in [["reverse","tcp:5786","tcp:5786"],
                  ["shell","am","start","-S","-n","local.trade.journal/.Journal","--es","pair",key]]:
         try:
-            p = subprocess.run([adb,*args],capture_output=True,timeout=15,creationflags=subprocess.CREATE_NO_WINDOW)
+            p = subprocess.run([adb,*target,*args],capture_output=True,timeout=15,creationflags=subprocess.CREATE_NO_WINDOW)
             if p.returncode or b"Error" in p.stderr:
                 abort(503)
         except (OSError,subprocess.TimeoutExpired):

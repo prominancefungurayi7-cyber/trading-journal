@@ -26,7 +26,10 @@ button,tr{transition:background .16s}
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
 <details><summary class="muted">Calculation notes</summary><small>Metrics use completed positions only. Drawdown measures the largest drop in cumulative net P&L in currency units. MT5 times are UTC. Manual times are local.</small></details>
 </main>
-<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button id="csv">Export view</button><button id="pair">Pair Android</button></div></dialog>
+<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button id="csv">Export view</button><button id="pair">Android connection</button></div>
+<div hidden id="wireless"><p>On the same Wi-Fi, open Android 11+ Developer options → Wireless debugging. Enter the address and port on that screen. For first use, tap Pair device with pairing code and enter its separate port and code below. Keep the pairing screen open.</p>
+<div class="grid split"><label>Phone IPv4<input id="ip" placeholder="192.168.1.12"></label><label>Connection port<input id="port" inputmode="numeric"></label><label>Pairing code<input type="password" id="code" autocomplete="off"></label><label>Pairing port<input id="pairPort" inputmode="numeric"></label></div>
+<button id="wifi" class="primary">Connect Wi-Fi</button> <button id="usb">Use USB</button><p role="status" id="pairStatus"></p></div></dialog>
 <dialog id="editor"><form id="form"><div class="row between"><h2 id="title"></h2><button type="button" id="cancel">Close</button></div><p id="detail"></p><div class="grid" id="fields"></div><label>Notes<textarea name="notes" rows="3"></textarea></label><br><div class="row between"><button type="button" id="del">Delete</button><button class="primary">Save entry</button></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id), esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -143,10 +146,19 @@ $('account').onchange=e=>{page=0;selected=e.target.value;refresh()}
 for(const id of ['search','period','group','mode','graph'])$(id).oninput=()=>{page=0;render()}
 $('prev').onclick=()=>{page--;render()}
 $('next').onclick=()=>{page++;render()}
-$('pair').onclick=async()=>{
- try{await post('/pair',{});alert('Journal launched on Android. Keep USB connected.')}
- catch{alert('Install Journal.apk, enable USB debugging on Android and authorize this PC. Connect one phone by USB and retry.')}
+$('pair').onclick=()=>$('wireless').hidden=!$('wireless').hidden
+async function connect(wifi){
+ const params=wifi?Object.fromEntries(['ip','port','pairPort','code'].map(k=>[k,$(k).value.trim()])):{}
+ const info=$('pairStatus')
+ if(wifi&&(!params.ip||!params.port)){info.textContent='Enter the phone address and connection port.';return}
+ $('wifi').disabled=$('usb').disabled=true
+ info.textContent='Connecting…'
+ try{await post('/pair',params);info.textContent='Journal opened on Android. Keep the connection active.'}
+ catch{info.textContent='Check Journal.apk is installed, Android Platform Tools are available, and the ports match. If paired already, leave the code blank.'}
+ finally{$('code').value='';$('wifi').disabled=$('usb').disabled=false}
 }
+$('wifi').onclick=()=>connect(true)
+$('usb').onclick=()=>connect(false)
 $('csv').onclick=()=>{
  if(!list.length)return
  const cols=Object.keys(list[0])
