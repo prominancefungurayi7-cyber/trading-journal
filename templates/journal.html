@@ -161,7 +161,7 @@ dialog[open],section,article{animation:slide .2s ease-out}
 <div class="grid split performance"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
 <section id="ai"><div class="row between"><h2>Account model</h2><small id="modelState"></small></div><div id="score"></div><p class="muted">Local logistic regression uses symbol, side, entry weekday and four-hour UTC block. The latest 20% by entry time are held out. Results describe historical trades only.</p></section>
-<section id="trades"><div class="row between"><div class="row"><h2>Trade journal</h2><button class="primary" onclick="edit()">＋ Log trade</button></div><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
+<section id="trades"><div class="row between"><div class="row"><h2>Trade journal</h2><button class="primary" onclick="edit()">＋ Log trade</button></div><select id="reviewFilter" aria-label="Journal review"><option value="">All entries</option><option value="todo">Needs notes</option><option value="done">With notes</option></select><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
 <button id="dayFilter" hidden></button><div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Net P&L</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Strategy</th><th>Closed</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
 <details><summary class="muted">Calculation notes</summary><small>Metrics use completed positions only. Drawdown measures the largest drop in cumulative net P&L in currency units. MT5 times are UTC. Manual times are local.</small></details>
@@ -270,7 +270,7 @@ $('monthDesk').onclick=$('calendar').onclick=e=>{
 }
 for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>{
  assetMonth=null;focusDay='';page=0;$('search').value='';$('period').value='0'
- window.scrollTo(0,0)
+ $('reviewFilter').value='';window.scrollTo(0,0)
  document.body.dataset.view=button.dataset.tab
  $('heading').textContent=button.dataset.tab
  for(const tab of document.querySelectorAll('[data-tab]'))tab.classList.toggle('on',tab===button)
@@ -383,9 +383,11 @@ function render(dataOverride){
  return
  }
  const open=$('mode').value==='open'
- list=open?(active?live.positions.filter(match):[]):closed.filter(t=>assetMonth?t.asset===assetMonth.asset&&t.date.startsWith(assetMonth.month):!focusDay||t.date.startsWith(focusDay)).reverse()
+ $('reviewFilter').hidden=open
+ const review=$('reviewFilter').value
+ list=open?(active?live.positions.filter(match):[]):closed.filter(t=>!review||Boolean(t.notes?.trim())===(review==='done')).filter(t=>assetMonth?t.asset===assetMonth.asset&&t.date.startsWith(assetMonth.month):!focusDay||t.date.startsWith(focusDay)).reverse()
  page=Math.min(page,Math.max(0,Math.ceil(list.length/15)-1))
- $('rows').innerHTML=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}</td><td>${esc(t.trade_type)}</td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
+ $('rows').innerHTML=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}<small>${open?'Live':t.notes?.trim()?'Notes saved':'Needs notes'}</small></td><td><span class="${t.trade_type==='Buy'?'up':t.trade_type==='Sell'?'down':''}">${esc(t.trade_type)}</span></td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
  $('empty').hidden=!!list.length
  $('empty').textContent=open?'No matching live positions':rows.length?'No matching trades':'Open MT5 on Windows to sync, or add a manual trade.'
  $('count').textContent=list.length+' records · Page '+(page+1)+(open?' · Floating P&L':' · Select a trade to review')
@@ -405,8 +407,11 @@ function plot(values,trades){
  $('dates').textContent=n?trades[0].date.slice(0,10)+' → '+trades.at(-1).date.slice(0,10):''
  $('hover').textContent=n?num(lo)+' to '+num(hi):''
  const dates=trades.map(t=>t.date.slice(0,10))
+ if(n)$('chart').insertAdjacentHTML('beforeend','<div id="cursor" hidden></div>')
+ $('chart').onpointerleave=()=>{if($('cursor'))$('cursor').hidden=true}
  $('chart').onpointermove=e=>{
  const box=$('chart').getBoundingClientRect(),i=(monthly?Math.ceil:Math.round)(n*(e.clientX-box.left)/box.width)
+ if(n&&$('cursor')){$('cursor').hidden=false;$('cursor').style.left=Math.max(0,Math.min(100,100*(monthly?i-.5:i)/n))+'%'}
  if(values[i]!=null)$('hover').textContent=(dates[i-1]||'Start')+' · '+num(values[i])
  }
 }
