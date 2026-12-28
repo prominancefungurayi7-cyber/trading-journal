@@ -12,7 +12,7 @@ Check-Build
 $classes=(Get-ChildItem $dir -Recurse -Filter *.class).FullName
 & "$b\d8.bat" --lib $jar --min-api 26 --output $dir $classes
 Check-Build
-& "$b\aapt.exe" package -f -M AndroidManifest.xml -I $jar -F "$dir\base.apk"
+& "$b\aapt.exe" package -f -M AndroidManifest.xml -S res -I $jar -F "$dir\base.apk"
 Check-Build
 Push-Location $dir
 try { & "$b\aapt.exe" add base.apk classes.dex; Check-Build } finally { Pop-Location }
