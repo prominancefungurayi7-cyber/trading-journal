@@ -79,3 +79,34 @@ class TestJournal(unittest.TestCase):
             self.assertEqual(client.post(app.home+"pair",json=params).status_code,204)
             self.assertEqual(run.call_args_list[2].args[0][1:4],["-s","192.168.1.7:38412","reverse"])
             self.assertEqual(client.post(app.home+"pair",json=dict(params,ip="invalid")).status_code,400)
+
+    def test_idle_history(self):
+        from unittest.mock import Mock
+        a=Obj(server="Test",login=741,currency="USD",balance=0,equity=0)
+        mt=Obj(account_info=lambda:a,terminal_info=lambda:Obj(connected=True),
+               positions_get=lambda:[],history_deals_total=lambda *_:0,
+               history_deals_get=Mock(return_value=[]))
+        cache={}
+        bridge.sync(mt,app.get_db,cache)
+        bridge.sync(mt,app.get_db,cache)
+        self.assertEqual(mt.history_deals_get.call_count,1)
+        cache["deadline"]=0
+        bridge.sync(mt,app.get_db,cache)
+        self.assertEqual(mt.history_deals_get.call_count,2)
+
+    def test_reuse_running_terminal(self):
+        from unittest.mock import patch, Mock
+        import sys
+        mt = Mock()
+        proc = Obj(pid=42, info={"name":"terminal64.exe","exe":"terminal64.exe"})
+        processes = Mock()
+        processes.process_iter.side_effect = [[proc],[proc],[]]
+        with patch.dict(sys.modules, {"MetaTrader5":mt,"psutil":processes}), \
+             patch("bridge.sync") as sync, patch("bridge.threading.Thread") as thread, \
+             patch("bridge.time.sleep",side_effect=[None,None,SystemExit]):
+            bridge.start(app.get_db)
+            with self.assertRaises(SystemExit):
+                thread.call_args.kwargs["target"]()
+            mt.initialize.assert_called_once()
+            mt.shutdown.assert_called_once()
+            self.assertEqual(sync.call_count,2)

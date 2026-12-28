@@ -55,6 +55,7 @@ from contextlib import closing
 from math import isfinite
 from flask import abort, send_file
 import bridge
+os.environ["OPENBLAS_NUM_THREADS"]="1"
 import model
 from functools import lru_cache
 
@@ -247,7 +248,7 @@ if __name__ == "__main__":
     profile = Path(os.environ["LOCALAPPDATA"])/"Trade Journal"/"Window"
     try:
         subprocess.run([str(browser),"--user-data-dir="+str(profile),"--app="+url,
-                        "--no-first-run","--no-default-browser-check","--disable-background-mode",
+                        "--disable-extensions","--no-first-run","--no-default-browser-check","--disable-background-mode",
                         "--disable-features=msEdgeFirstRunExperience","--window-size=1350,900"])
     finally:
         server.close()

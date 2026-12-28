@@ -233,5 +233,7 @@ $('csv').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='journal.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 if(/; wv\)/.test(navigator.userAgent)){$('pair').hidden=true;$('csv').hidden=true}
-refresh();setInterval(refresh,10000)
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},15000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 </script></html>
