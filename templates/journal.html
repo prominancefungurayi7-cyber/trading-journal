@@ -1,79 +1,138 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trade Journal</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0a101a;color:#eff4fc;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;--muted:#97a9bf;--line:#263347;--mint:#52e1b1}
-main,header{max-width:1280px;margin:auto;padding:18px 4%}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}header{border-bottom:1px solid var(--line)}b{font-size:19px;letter-spacing:-.5px}i{background:var(--mint);color:#09261f;border-radius:9px;padding:3px 9px;margin-right:9px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px;margin:8px 0}h2{font-size:16px;margin:0}small,label,#status,.muted,th{color:var(--muted);font-size:13px}button,select,input,textarea{font:inherit;color:inherit;background:#151f2f;border:1px solid #324159;border-radius:9px;padding:9px 13px;max-width:100%;min-width:0}button,select,tr[data-i]{cursor:pointer}button:hover,tr[data-i]:hover{background:#243348}.primary,.primary:hover{background:var(--mint);color:#072b23;font-weight:700}button:disabled{opacity:.45}section,article,dialog{background:#111a28;border:1px solid var(--line);padding:20px;border-radius:16px;min-width:0}section,.grid,nav{margin:16px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.split{grid-template-columns:2fr 1fr}.split section{margin:0}strong{display:block;font-size:clamp(20px,2.3vw,30px);margin:6px 0;overflow-wrap:anywhere;letter-spacing:-.7px}.up{color:var(--mint)}.down,#del{color:#ff8695}svg{width:100%;height:216px;display:block}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}th,td{padding:14px 10px;border-bottom:1px solid var(--line)}th{font-weight:500}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.bar{height:5px;border-radius:4px;background:#263347;margin:6px 0 15px}.bar div{height:100%;border-radius:inherit;background:currentColor}dialog{color:inherit;width:600px}dialog::backdrop{background:#030712bd}form .grid{grid-template-columns:1fr 1fr}label input,textarea{display:block;width:100%;color:white;margin-top:4px}#empty{text-align:center;padding:36px 0}#groups{max-height:235px;overflow:auto;margin-top:15px}#search{width:165px}#account{max-width:100%}#status{overflow-wrap:anywhere}button:focus-visible,input:focus{outline:2px solid var(--mint)}
-@media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:9px}.split{grid-template-columns:1fr}section,article{padding:13px}header,main{padding:12px 4%}button,select,input{padding:9px;font-size:13px}#account{width:100%}svg{height:170px}small{font-size:12px}td,th{padding:12px 6px}.wide{display:none}}
-@media(prefers-reduced-motion:no-preference){
-@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-@keyframes rise{from{opacity:.25;transform:translateY(5px)}}
-#chart svg{animation:reveal .55s ease-out}
-dialog[open],article{animation:rise .25s ease-out}
-button,tr{transition:background .16s}
-}
-body{--bg:#f3f6fa;--panel:white;--fg:#142840;--line:#dfe6ee;--muted:#5c7088;--mint:#007d69;--red:#c74057;--soft:#e6f6f2;background:var(--bg);color:var(--fg);font-family:"Segoe UI",system-ui,sans-serif;color-scheme:light}
-body.dark{--bg:#0b1420;--panel:#132134;--fg:#f2f7fb;--line:#293b50;--muted:#abbdd2;--mint:#49dfbb;--red:#ff8795;--soft:#183d40;color-scheme:dark}
-header{position:fixed;inset:0 auto 0 0;width:214px;background:#0b1d30;color:white;display:flex;flex-flow:column;align-items:stretch;justify-content:start;padding:26px 14px;gap:7px}
-header b{display:flex;align-items:center;gap:6px;margin-bottom:34px}
-header button{display:flex;align-items:center;gap:12px;border:0;background:none;color:#b9cadd;text-align:left;padding:13px}
-header button:hover,header button.on{color:#62e2c1;background:#16394a}
-header svg{width:19px;height:19px}
-header span{font-size:11px;letter-spacing:1.7px;padding:0 13px 7px;color:#93abc2}
-#theme{margin-top:auto}
-main{margin-left:214px;padding:26px clamp(20px,3vw,58px);max-width:1700px}
-#status{padding:6px 11px;border-radius:25px;background:var(--panel);border:1px solid var(--line);font-weight:500}
-#status:before{content:'';display:inline-block;background:#e79d35;border-radius:50%;width:8px;height:8px;margin-right:8px}
-#status.live:before{background:#15bd90}
-h1{font-size:30px;margin-top:18px}h2{font-size:17px}
-section,article,dialog{background:var(--panel);box-shadow:0 3px 9px #10294304;border-radius:14px}
-button:not(header button),select,input,textarea,label input{background:var(--panel);color:var(--fg);border-color:var(--line)}
-button:not(header button):hover,tr[data-i]:hover{background:var(--soft)}
-button.primary:not(header button){background:#007865;color:white;border-color:#007865}
-nav{margin:0}#graph{padding-left:0;font-size:16px;border:none;font-weight:650}
-#metrics article:first-child{background:#103349;color:white;border:0}
-#metrics article:first-child small{color:#c5dce9}
-#metrics article:first-child .up{color:#60edc2}
-#metrics article:first-child .down{color:#ff99a8}
-article small:first-child{font-weight:600}
-.down,#del{color:var(--red)}
-td:first-child{font-weight:650}
-td.up,td.down{font-weight:650}
-th{background:var(--bg)}
-#chart{margin:16px 0}
-#chart svg{height:245px}
-#groups{max-height:270px}
-.bar{background:var(--line);height:7px}
-#intro{background:linear-gradient(112deg,#103047,#104e55);color:white;position:relative;overflow:hidden;padding:clamp(22px,4vw,60px)}
-#intro h2{font-size:clamp(22px,3vw,36px);letter-spacing:-.8px}
-#intro p{max-width:490px;color:#d2e7ee;line-height:1.7;font-size:16px}
-#intro img{float:right;width:24%;max-width:205px;transform:rotate(9deg);margin:0 3%;filter:drop-shadow(0 15px 14px #091a2977)}
-#intro button{background:#68edc7;color:#0b2934;font-weight:650;border:none}
-#steps article{padding:24px}
-#steps b{display:inline-block;color:var(--mint);font-size:14px;margin-bottom:12px}
+*{box-sizing:border-box}
+body{--bg:#f5f6fb;--panel:#fff;--fg:#191b33;--line:#e1e4f0;--muted:#606782;--rail:#edeef6;--accent:#5542cf;--tint:#eeebff;--mint:#007956;--gain:#dcf7ee;--red:#b73050;--loss:#ffe7ed;--shadow:0 3px 12px #20205406;color-scheme:light}
+body.dark{--bg:#0d0f19;--panel:#171a29;--fg:#f1f2ff;--line:#2b3046;--muted:#a9b0cb;--rail:#101321;--accent:#b3a4ff;--tint:#312a57;--mint:#59e4b4;--gain:#113a35;--red:#ff91a6;--loss:#452332;--shadow:none;color-scheme:dark}
+body{--inactive:var(--muted);background:var(--bg);color:var(--fg);margin:0;font:14px/1.55 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+[hidden],header>span,body:not([data-view="Overview"]) :is(#overview,#balance),body:not([data-view="Trades"]) :is(#trades,#search),body:not([data-view="Analytics"]) :is(.performance,#ai,details),body[data-view="Overview"] #filters{display:none!important}
+header,.row,nav,header b,header button{display:flex;align-items:center;gap:10px}
+.row,nav{flex-wrap:wrap}.between{justify-content:space-between}
+header{padding:0 max(4vw,calc((100vw - 1360px)/2));background:var(--panel);border-bottom:1px solid var(--line);min-height:76px;gap:6px}
+header b{font-size:19px;letter-spacing:-.6px;margin-right:4vw;white-space:nowrap}
+header img{border-radius:10px}
+main{width:min(92%,1360px);margin:26px auto 50px}
+button,select,input,textarea{font:inherit;max-width:100%;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)}
+button,select,summary,tr[data-i]{cursor:pointer}
+button{font-weight:600}button:hover,tr[data-i]:hover{background:var(--tint)}
+button:disabled{opacity:.5;cursor:default}
+button.primary,#intro button{background:#614ade;color:white;border-color:transparent}
+button.primary:hover,#intro button:hover{background:#4e38c5}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header button{border:0;color:var(--muted);gap:8px}
+header .on{background:var(--tint);color:var(--accent)}
+header svg{width:18px;height:18px}
+#theme{margin-left:auto}
+h1,h2,p{margin:0}
+h1{font-size:32px;letter-spacing:-1.1px;font-weight:650}
+h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+small,.muted,label,#status,th{color:var(--muted);font-size:13px}
+#status{display:flex;align-items:center;gap:9px}
+#status:before{content:'';background:#e6a031;border-radius:50%;height:8px;width:8px;box-shadow:0 0 0 4px #e6a03120}
+#status.live:before{background:#11b98a;box-shadow:0 0 0 4px #11b98a20}
+#account{max-width:min(480px,100%);font-weight:600}
+main>.row:nth-child(2){margin:14px 0 2px}
+#balance{margin-bottom:20px}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.split{grid-template-columns:minmax(0,2.15fr) minmax(290px,1fr)}
+section,article,dialog{background:var(--panel);color:var(--fg);border-radius:18px;border:1px solid var(--line);padding:24px;min-width:0;box-shadow:var(--shadow)}
+#workspace>.grid,#workspace>section,#welcome>*{margin:18px 0}
+strong{display:block;font-size:clamp(22px,2.3vw,34px);font-weight:650;letter-spacing:-1px;margin:5px 0;overflow-wrap:anywhere}
+.up{color:var(--mint)}.down,#del{color:var(--red)}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:22px 0 14px}
+#calendar small{text-align:center;font-weight:600;margin-bottom:4px}
+#calendar button{position:relative;text-align:left;padding:9px 10px;min-height:clamp(65px,5.8vw,90px);display:flex;flex-direction:column;justify-content:space-between;gap:8px;font-size:13px;border:1px solid transparent;background:var(--rail)}
+#calendar button:disabled{opacity:1;color:var(--muted);border-color:var(--line);background:var(--panel)}
+#calendar button.up{background:var(--gain)}#calendar button.down{background:var(--loss)}
+#calendar button:enabled:hover{border-color:currentColor}
+#calendar button span{font-size:clamp(12px,1.1vw,16px);font-weight:650;overflow-wrap:anywhere;max-width:100%}
+#monthLabel{font-size:15px;min-width:72px;text-align:center}
+#backMonth,#nextMonth{font-size:20px;padding:0;width:34px;height:34px}
+#summary{padding:0;display:flex;flex-direction:column;overflow:hidden}
+#review{padding:26px;background:linear-gradient(135deg,var(--tint),var(--panel) 85%)}
+#review strong{font-size:clamp(27px,3vw,42px)}
+#review .row{margin-top:23px}
+#review .ring{width:90px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--mint) var(--share),var(--line) 0)}
+.ring b{display:grid;place-items:center;background:var(--panel);border-radius:50%;width:74px;height:74px;font-size:18px}
+#review dl{margin:26px 0 0}
+#review dl div{display:flex;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
+dt{color:var(--muted)}dd{font-weight:600;margin:0}
+#summary footer{border-top:1px solid var(--line);padding:24px;margin-top:auto}
+#summary footer p,#score,#detail,#wireless p{margin:10px 0}
+#metrics article:first-child{background:var(--tint);border-color:transparent}
+#metrics article small:first-child{font-weight:600}
+#graph{font-size:16px;font-weight:600;border:0;padding-left:0}
+#chart{margin:24px 0 12px}
+#chart svg{width:100%;height:250px;display:block}
+#groups{max-height:275px;overflow:auto;margin-top:18px}
+.bar{background:var(--rail);height:7px;border-radius:5px;margin:7px 0 17px}
+.bar div{height:100%;background:currentColor;border-radius:inherit}
+.scroll{overflow:auto;margin:17px 0}
+table{border-collapse:collapse;text-align:right;width:100%;white-space:nowrap}
+td,th{padding:15px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--bg);font-weight:600}
+td:first-child,th:first-child{text-align:left}td:first-child,td.up,td.down{font-weight:650}
+#empty{text-align:center;padding:32px 0}
+#dayFilter{margin-top:14px;background:var(--tint);color:var(--accent)}
+#intro{position:relative;padding:clamp(24px,5vw,72px);background:linear-gradient(118deg,#211b50,#4836a9 70%,#634edd);color:white;overflow:hidden}
+#intro h2{font-size:clamp(26px,3.3vw,48px);letter-spacing:-1.3px;line-height:1.2}
+#intro p{color:#edeaff;max-width:460px;font-size:16px;margin:20px 0 28px}
+#intro button{background:white;color:#3a279e}
+#intro button:hover{color:white}
+#intro svg{float:right;width:39%;height:auto;margin-left:6%}
 #steps{grid-template-columns:repeat(3,1fr)}
+#steps b{color:var(--accent);font-size:12px;letter-spacing:1px}
+#steps h2{margin:14px 0 6px}
 #steps p{color:var(--muted)}
-[hidden]{display:none!important}
-body:not([data-view="Overview"]) #overview,
-body:not([data-view="Overview"]) #balance,
-body:not([data-view="Trades"]) #trades,
-body:not([data-view="Trades"]) #search,
-body:not([data-view="Analytics"]) .performance,
-body:not([data-view="Analytics"]) #ai,
-body:not([data-view="Analytics"]) details,
-body[data-view="Overview"] #filters{display:none}
-#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0}
-#calendar small{text-align:center}
-#calendar button{padding:7px 2px;min-height:54px;font-size:12px;overflow:hidden}
-#calendar button span{display:block;font-weight:650;overflow-wrap:anywhere}
-#calendar button.up{background:var(--soft);color:var(--mint)}
-#calendar button.down{background:#fb718521;color:var(--red)}
-#calendar button:disabled{opacity:.65;cursor:default}
-#monthLabel{font-size:16px}
-#summary strong{font-size:27px}
-#dayFilter{margin:14px 0}
-@media(max-width:600px){ #calendar{gap:2px}#calendar button{font-size:10px}#calendar button span{font-size:9px}}
-@media(max-width:1050px){header{position:static;width:auto;flex-flow:row wrap;align-items:center;padding:9px 14px}header b{margin:0 auto 0 0}header span{display:none}header button{padding:10px;gap:6px}main{margin:0}#theme{margin:0}}
-@media(max-width:760px){main{padding:14px}header{gap:3px}header b{width:100%;font-size:17px}header button{font-size:12px;padding:9px 7px}header svg{display:none}#theme{position:absolute;right:14px;top:16px}#steps{grid-template-columns:1fr}#intro img{margin-right:0}#search{flex:1;width:125px}#status{font-size:12px}#chart svg{height:178px}#account{width:auto;max-width:100%}h1{font-size:25px}nav{width:100%}#tools{font-size:12px}#steps article{padding:15px}#steps b{margin-bottom:3px}#steps p{margin:4px 0}}
+dialog{width:min(92%,610px);max-height:88vh}
+dialog::backdrop{background:#090b208f}
+form .grid{grid-template-columns:1fr 1fr;margin:18px 0}
+label input,textarea{display:block;width:100%;margin-top:5px}
+@media(max-width:980px){
+header{flex-wrap:wrap;padding:12px 4%}
+header b{margin-right:0}header button{padding:9px}
+.split{grid-template-columns:1fr}#metrics{grid-template-columns:1fr 1fr}
+#summary{display:grid;grid-template-columns:1.3fr 1fr}#summary footer{margin:0;border:0}
+}
+@media(max-width:820px){
+header{justify-content:space-between}
+header b{font-size:16px}header img{width:32px;height:32px}
+header:after{content:'';order:2;width:100%}
+header>button{order:3;font-size:13px;justify-content:center;flex:1;padding:9px 4px}
+#theme{order:1}
+main{margin-top:16px}
+#steps{grid-template-columns:1fr}
+#intro svg{display:none}
+}
+@media(max-width:600px){
+h1{font-size:25px}h2{font-size:16px}
+section,article,dialog{padding:15px;border-radius:14px}
+.grid{gap:10px}
+#summary{display:flex}
+#summary footer,#review{padding:18px}
+#calendar{gap:3px}
+#calendar button{padding:5px 2px;min-height:51px;font-size:11px;text-align:center;align-items:center;border-radius:6px}
+#calendar button span{font-size:10px}
+header>button{display:flex;flex-direction:column;gap:3px;font-size:12px}
+#chart svg{height:180px}
+button,select,input{padding:9px;font-size:13px}
+#search{flex:1;width:120px}#filters{width:100%}
+#account{max-width:100%}
+#theme button[data-theme]{padding:7px;font-size:12px}
+#metrics article{padding:13px}
+#metrics small{font-size:12px}
+#metrics strong{font-size:21px}
+#trades .row{gap:6px}
+#monthLabel{font-size:13px;min-width:60px}
+#count{max-width:65%}
+}
+@media(prefers-reduced-motion:no-preference){
+button,tr{transition:background .15s,border-color .15s}
+@keyframes slide{from{opacity:0;transform:translateY(4px)}}
+dialog[open],section,article{animation:slide .2s ease-out}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}}
+#chart svg{animation:reveal .5s ease-out}
+}
 #theme{display:flex;padding:3px;border-radius:11px;background:var(--rail,#263d54);gap:2px}
 #theme button{display:flex;align-items:center;gap:6px;justify-content:center;padding:7px 11px;flex:1;font-size:13px;color:var(--muted);background:transparent;border:none;border-radius:8px}
 #theme svg{display:block;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
@@ -89,12 +148,12 @@ body[data-view="Overview"] #filters{display:none}
 <main>
 <div class="row between"><span id="status" role="status"></span><select aria-label="Account" id="account"></select></div>
 <div class="row between"><h1 id="heading">Overview</h1><nav id="filters"><select id="period" aria-label="Period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><input placeholder="Search trades" id="search" type="search"></nav></div><div class="muted" id="balance"></div><div id="welcome" hidden>
-<section id="intro"><img src="/favicon.ico" alt=""><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button></section>
-<div class="grid" id="steps"><article><b>01 / CONNECT</b><h2>Open one terminal</h2><p>Keep a single MT5 terminal running. The connection indicator turns green when the account is ready.</p></article><article><b>02 / REVIEW</b><h2>Review your trades</h2><p>Choose a closed position to record your strategy, emotions and notes.</p></article><article><b>03 / ANALYZE</b><h2>Track performance</h2><p>Compare results by symbol, session and strategy. View monthly profits and drawdowns in Analytics.</p></article></div></div><div id="workspace">
+<section id="intro"><svg viewBox="0 0 360 230" aria-hidden="true"><g fill="none" stroke="#fff" opacity=".13"><path d="M0 20h360M30 0v230"/><path d="M0 58h360M90 0v230"/><path d="M0 96h360M150 0v230"/><path d="M0 134h360M210 0v230"/><path d="M0 172h360M270 0v230"/><path d="M0 210h360M330 0v230"/></g><g fill="#6cf0d2"><rect x="12" y="141" width="16" height="36" rx="3"/><rect x="19" y="124" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="47" y="124" width="16" height="36" rx="3"/><rect x="54" y="107" width="2" height="70"/></g><g fill="#ffabbf"><rect x="82" y="138" width="16" height="36" rx="3"/><rect x="89" y="121" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="117" y="110" width="16" height="36" rx="3"/><rect x="124" y="93" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="152" y="85" width="16" height="36" rx="3"/><rect x="159" y="68" width="2" height="70"/></g><g fill="#ffabbf"><rect x="187" y="102" width="16" height="36" rx="3"/><rect x="194" y="85" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="222" y="84" width="16" height="36" rx="3"/><rect x="229" y="67" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="257" y="58" width="16" height="36" rx="3"/><rect x="264" y="41" width="2" height="70"/></g><g fill="#ffabbf"><rect x="292" y="72" width="16" height="36" rx="3"/><rect x="299" y="55" width="2" height="70"/></g><g fill="#6cf0d2"><rect x="327" y="42" width="16" height="36" rx="3"/><rect x="334" y="25" width="2" height="70"/></g><path d="M3 211Q126 201 185 163T353 105" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button></section>
+<div class="grid" id="steps"><article><b>01 / CONNECT</b><h2>Open one terminal</h2><p>Keep a single MT5 terminal running. The connection indicator turns green when the account is ready.</p></article><article><b>02 / REVIEW</b><h2>Review your trades</h2><p>Choose a closed position to record your strategy, emotions and notes.</p></article><article><b>03 / ANALYZE</b><h2>Track performance</h2><p>Compare results by symbol, session and strategy. View monthly profits and drawdowns in Analytics.</p></article></div></div><div id="workspace" hidden>
 <div id="overview" class="grid split">
 <section><div class="row between"><h2>Trading calendar</h2><div class="row"><button id="backMonth" aria-label="Previous month">‹</button><b id="monthLabel"></b><button id="nextMonth" aria-label="Next month">›</button></div></div>
 <div id="calendar"></div><small>Daily net results · Choose a trading day to open its trades.</small></section>
-<section id="summary"><h2>Month in review</h2><div id="review"></div><hr><h2>Live exposure</h2><div id="exposure"></div></section></div>
+<section id="summary"><div id="review"></div><footer><h2>Live exposure</h2><div id="exposure"></div></footer></section></div>
 <div class="grid performance" id="metrics"></div>
 <div class="grid split performance"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
@@ -152,10 +211,20 @@ function calendar(trades,active,live){
  const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
  for(let d=1;start.toISOString().startsWith(month);d++,start.setUTCDate(d)){
   const date=start.toISOString().slice(0,10),v=daily.get(date)
-  html+='<button '+(v===undefined?'disabled':'data-date="'+date+'" class="'+tone(v)+'" title="'+num(v)+'"')+'>'+d+'<span>'+(v===undefined?'':compact.format(v))+'</span></button>'
+  html+='<button '+(v===undefined?'disabled':'data-date="'+date+'" class="'+tone(v)+'" title="'+num(v)+'"')+'>'+d+'<span>'+(v===undefined?'':(v>0?'+':'')+compact.format(v))+'</span></button>'
  }
  $('calendar').innerHTML=html
- $('review').innerHTML='<strong class="'+tone(total)+'">'+num(total)+'</strong><p>'+count+' trades · '+daily.size+' active days</p><p>'+[...daily.values()].filter(v=>v>0).length+' profitable days</p>'
+ const amounts=[...daily.values()]
+ const wins=amounts.filter(v=>v>0).length
+ const share=daily.size?Math.round(wins*100/daily.size):0
+ const money=v=>(v>0?'+':'')+num(v)
+ const extreme=fn=>daily.size?money(fn(...amounts)):'—'
+ $('review').innerHTML=`<h2>Monthly net P&L</h2><strong class="${tone(total)}">${money(total)}</strong>
+ <small>${count} trades · ${daily.size} active days</small>
+ <div class="row"><div class="ring" style="--share:${share}%"><b>${daily.size?share+'%':'—'}</b></div>
+ <div><b>Profitable days</b><br><small>${wins} of ${daily.size} trading days</small></div></div>
+ <dl><div><dt>Best day</dt><dd>${extreme(Math.max)}</dd></div>
+ <div><dt>Worst day</dt><dd>${extreme(Math.min)}</dd></div></dl>`
  $('exposure').innerHTML=active?'<strong>'+num(live.positions.reduce((a,t)=>a+t.profit_loss,0))+'</strong><small>Floating P&L · '+live.positions.length+' open positions</small>':'<p class="muted">Connect MT5 to view open positions.</p>'
 }
 $('calendar').onclick=e=>{
@@ -254,8 +323,8 @@ function plot(values,trades){
  const lo=values.reduce((a,b)=>Math.min(a,b)),hi=values.reduce((a,b)=>Math.max(a,b)),n=trades.length
  const y=v=>196-176*(v-lo)/(hi-lo||1)
  const line=values.map((v,i)=>(600*i/(n||1))+','+y(v)).join(' ')
- const color=values.at(-1)<0?'#ff8695':'#0eb393'
- const bars=$('graph').selectedIndex!==2?'':values.slice(1).map((v,i)=>`<rect x="${(i+.1)*600/n}" y="${Math.min(y(0),y(v))}" width="${480/n}" height="${Math.abs(y(0)-y(v))}" fill="${v<0?'#ff8695':'#0eb393'}"/>`).join('')
+ const color=values.at(-1)<0?'var(--red)':'var(--mint)'
+ const bars=$('graph').selectedIndex!==2?'':values.slice(1).map((v,i)=>`<rect x="${(i+.1)*600/n}" y="${Math.min(y(0),y(v))}" width="${480/n}" height="${Math.abs(y(0)-y(v))}" fill="${v<0?'var(--red)':'var(--mint)'}"/>`).join('')
  const monthly=$('graph').selectedIndex===2
  const chartKey=JSON.stringify([values,trades[0]?.date,trades.at(-1)?.date,$('graph').value])
  if($('chart').lastKey===chartKey)return
