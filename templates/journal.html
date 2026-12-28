@@ -13,6 +13,7 @@ main,header{max-width:1280px;margin:auto;padding:18px 4%}header,.row,nav{display
 <div class="grid" id="metrics"></div>
 <div class="grid split"><section><div class="row between"><h2>Cumulative net P&L</h2><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
+<section id="ai" hidden><h2>AI analytics · full account</h2><p id="score"></p><small>Local model estimates profitable vs. non-profitable closes using entry time, symbol and side. The newest 20% are reserved for testing. Baseline always picks the most common training outcome. Lower Brier scores indicate better probability estimates. Historical results only.</small></section>
 <section><div class="row between"><h2>Trade journal</h2><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
 <div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Net P&L</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Strategy</th><th>Closed</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
@@ -42,6 +43,9 @@ function render(){
  $('status').textContent=live.message+(live.updated?' · '+new Date(live.updated*1000).toLocaleTimeString():'')
  $('balance').textContent=active?'Balance '+num(live.balance)+'   ·   Equity '+num(live.equity)+'   ·   '+live.positions.length+' open':account?'Saved history · live values unavailable':'Manual records · check legacy P&L against broker statements'
  if(data.coverage?.fills)$('balance').textContent+=' · '+data.coverage.fills+' fills since '+new Date(data.coverage.first).toISOString().slice(0,10)+' UTC'
+ const m=data.model
+ $('ai').hidden=!m
+ if(m)$('score').textContent=m.message+(m.test?' · Accuracy '+m.accuracy+'% vs '+m.baseline+'% baseline · Brier '+m.brier+' · '+m.train+' training / '+m.test+' test': ' · '+m.samples+' eligible')
  const match=t=>[t.asset,t.strategy,t.notes,t.session,t.trade_type,t.ticket].join(' ').toLowerCase().includes($('search').value.toLowerCase())
  const days=+$('period').value
  const closed=rows.filter(t=>t.status!=='open'&&match(t)&&(!days||Date.parse(t.date)>=Date.now()-days*86400000)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))

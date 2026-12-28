@@ -55,6 +55,12 @@ from contextlib import closing
 from math import isfinite
 from flask import abort
 import bridge
+import model
+from functools import lru_cache
+
+@lru_cache(maxsize=4)
+def analytics(account, sample):
+    return model.evaluate([dict(zip(('opened','date','asset','trade_type','profit_loss'),r)) for r in sample])
 
 DATABASE = os.getenv("JOURNAL_DB", str(Path(sys.executable if getattr(sys,"frozen",False) else __file__).with_name("trading_journal.db")))
 init_db()
@@ -113,7 +119,8 @@ def data():
                 "SELECT payload,journal FROM imported WHERE account=?", (account,))]
         else:
             rows = [dict(r) for r in conn.execute("SELECT * FROM trades")]
-    return jsonify(coverage=coverage,account=account,accounts=accounts,rows=rows,live=snapshot)
+    sample = tuple((r.get("opened"),r["date"],r["asset"],r["trade_type"],r["profit_loss"]) for r in rows)
+    return jsonify(model=analytics(account,sample) if account else None,coverage=coverage,account=account,accounts=accounts,rows=rows,live=snapshot)
 
 
 @app.post("/save")

@@ -52,3 +52,19 @@ class TestJournal(unittest.TestCase):
         self.assertEqual(c.post(base+"save",json=dict(trade,entry="nan")).status_code,400)
         self.assertEqual(c.post(base+"save",json={"id":manual["id"],"delete":True}).status_code,204)
 
+
+    def test_model(self):
+        from datetime import datetime, timedelta
+        from model import evaluate
+        rows=[]
+        for i in range(200):
+            d=datetime(2020,1,1)+timedelta(days=i)
+            rows.append(dict(opened=d.isoformat(),date=(d+timedelta(hours=1)).isoformat(),
+                             asset="A" if i%2 else "B",trade_type="Buy",profit_loss=1 if i%2 else -1))
+        self.assertNotIn("accuracy",evaluate(rows[:149]))
+        result=evaluate(rows)
+        self.assertEqual(result["test"],40)
+        self.assertGreater(result["accuracy"],result["baseline"])
+        for row in rows[-40:]:
+            row["profit_loss"]*=-1
+        self.assertLess(evaluate(rows)["accuracy"],50)
