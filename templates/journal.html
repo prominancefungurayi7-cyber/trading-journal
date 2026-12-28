@@ -53,7 +53,25 @@ th{background:var(--bg)}
 #steps{grid-template-columns:repeat(3,1fr)}
 #steps p{color:var(--muted)}
 [hidden]{display:none!important}
-body[data-view="Trades"] .performance,body[data-view="Trades"] #ai,body[data-view="Analytics"] #trades,body[data-view="Overview"] #ai{display:none}
+body:not([data-view="Overview"]) #overview,
+body:not([data-view="Overview"]) #balance,
+body:not([data-view="Trades"]) #trades,
+body:not([data-view="Trades"]) #search,
+body:not([data-view="Analytics"]) .performance,
+body:not([data-view="Analytics"]) #ai,
+body:not([data-view="Analytics"]) details,
+body[data-view="Overview"] #filters{display:none}
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0}
+#calendar small{text-align:center}
+#calendar button{padding:7px 2px;min-height:54px;font-size:12px;overflow:hidden}
+#calendar button span{display:block;font-weight:650;overflow-wrap:anywhere}
+#calendar button.up{background:var(--soft);color:var(--mint)}
+#calendar button.down{background:#fb718521;color:var(--red)}
+#calendar button:disabled{opacity:.65;cursor:default}
+#monthLabel{font-size:16px}
+#summary strong{font-size:27px}
+#dayFilter{margin:14px 0}
+@media(max-width:600px){ #calendar{gap:2px}#calendar button{font-size:10px}#calendar button span{font-size:9px}}
 @media(max-width:1050px){header{position:static;width:auto;flex-flow:row wrap;align-items:center;padding:9px 14px}header b{margin:0 auto 0 0}header span{display:none}header button{padding:10px;gap:6px}main{margin:0}#theme{margin:0}}
 @media(max-width:760px){main{padding:14px}header{gap:3px}header b{width:100%;font-size:17px}header button{font-size:12px;padding:9px 7px}header svg{display:none}#theme{position:absolute;right:14px;top:16px}#steps{grid-template-columns:1fr}#intro img{margin-right:0}#search{flex:1;width:125px}#status{font-size:12px}#chart svg{height:178px}#account{width:auto;max-width:100%}h1{font-size:25px}nav{width:100%}#tools{font-size:12px}#steps article{padding:15px}#steps b{margin-bottom:3px}#steps p{margin:4px 0}}
 </style>
@@ -66,12 +84,16 @@ body[data-view="Trades"] .performance,body[data-view="Trades"] #ai,body[data-vie
 <div class="row between"><h1 id="heading">Overview</h1><nav id="filters"><select id="period" aria-label="Period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><input placeholder="Search trades" id="search" type="search"></nav></div><div class="muted" id="balance"></div><div id="welcome" hidden>
 <section id="intro"><img src="/favicon.ico" alt=""><h2>Start your trading journal</h2><p>Open MetaTrader 5 on this PC and sign in. Your available history will sync automatically. The journal reads your trades and never places orders.</p><button onclick="edit()">＋ Log a trade manually</button></section>
 <div class="grid" id="steps"><article><b>01 / CONNECT</b><h2>Open one terminal</h2><p>Keep a single MT5 terminal running. The connection indicator turns green when the account is ready.</p></article><article><b>02 / REVIEW</b><h2>Review your trades</h2><p>Choose a closed position to record your strategy, emotions and notes.</p></article><article><b>03 / ANALYZE</b><h2>Track performance</h2><p>Compare results by symbol, session and strategy. View monthly profits and drawdowns in Analytics.</p></article></div></div><div id="workspace">
+<div id="overview" class="grid split">
+<section><div class="row between"><h2>Trading calendar</h2><div class="row"><button id="backMonth" aria-label="Previous month">‹</button><b id="monthLabel"></b><button id="nextMonth" aria-label="Next month">›</button></div></div>
+<div id="calendar"></div><small>Daily net results · Choose a trading day to open its trades.</small></section>
+<section id="summary"><h2>Month in review</h2><div id="review"></div><hr><h2>Live exposure</h2><div id="exposure"></div></section></div>
 <div class="grid performance" id="metrics"></div>
 <div class="grid split performance"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
 <section id="ai" hidden><h2>AI analytics · full account</h2><p id="score"></p><small>Local model estimates profitable vs. non-profitable closes using entry time, symbol and side. The newest 20% are reserved for testing. Baseline always picks the most common training outcome. Lower Brier scores indicate better probability estimates. Historical results only.</small></section>
 <section id="trades"><div class="row between"><div class="row"><h2>Trade journal</h2><button class="primary" onclick="edit()">＋ Log trade</button></div><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
-<div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Net P&L</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Strategy</th><th>Closed</th></tr></thead><tbody id="rows"></tbody></table></div>
+<button id="dayFilter" hidden></button><div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Net P&L</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Strategy</th><th>Closed</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
 <details><summary class="muted">Calculation notes</summary><small>Metrics use completed positions only. Drawdown measures the largest drop in cumulative net P&L in currency units. MT5 times are UTC. Manual times are local.</small></details>
 </div></main>
@@ -89,7 +111,50 @@ function theme(dark){
 }
 theme(localStorage.getItem('theme')==='dark')
 $('theme').onclick=()=>theme(!document.body.classList.contains('dark'))
+let month, focusDay='', previousAccount
+function changeMonth(delta){
+ const d=new Date(month+'-01T12:00:00Z')
+ d.setUTCMonth(d.getUTCMonth()+delta)
+ month=d.toISOString().slice(0,7)
+ render()
+}
+$('backMonth').onclick=()=>changeMonth(-1)
+$('nextMonth').onclick=()=>changeMonth(1)
+$('dayFilter').onclick=()=>{focusDay='';page=0;render()}
+function calendar(trades,active,live){
+ const daily=new Map()
+ let total=0,count=0
+ for(const t of trades){
+   if(!t.date.startsWith(month))continue
+   const key=t.date.slice(0,10)
+   total+=t.profit_loss
+   count++
+   daily.set(key,(daily.get(key)||0)+t.profit_loss)
+ }
+ const start=new Date(month+'-01T12:00:00Z')
+ $('monthLabel').textContent=start.toLocaleDateString('en',{month:'short',year:'numeric',timeZone:'UTC'})
+ let html=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<small>'+d+'</small>').join('')
+ html+='<div></div>'.repeat((start.getUTCDay()+6)%7)
+ const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
+ for(let d=1;start.toISOString().startsWith(month);d++,start.setUTCDate(d)){
+  const date=start.toISOString().slice(0,10),v=daily.get(date)
+  html+='<button '+(v===undefined?'disabled':'data-date="'+date+'" class="'+tone(v)+'" title="'+num(v)+'"')+'>'+d+'<span>'+(v===undefined?'':compact.format(v))+'</span></button>'
+ }
+ $('calendar').innerHTML=html
+ $('review').innerHTML='<strong class="'+tone(total)+'">'+num(total)+'</strong><p>'+count+' trades · '+daily.size+' active days</p><p>'+[...daily.values()].filter(v=>v>0).length+' profitable days</p>'
+ $('exposure').innerHTML=active?'<strong>'+num(live.positions.reduce((a,t)=>a+t.profit_loss,0))+'</strong><small>Floating P&L · '+live.positions.length+' open positions</small>':'<p class="muted">Connect MT5 to view open positions.</p>'
+}
+$('calendar').onclick=e=>{
+ const day=e.target.closest('[data-date]')
+ if(!day)return
+ document.querySelector('[data-tab="Trades"]').click()
+ focusDay=day.dataset.date
+ $('mode').value='closed'
+ render()
+}
 for(const button of document.querySelectorAll('[data-tab]'))button.onclick=()=>{
+ focusDay='';page=0;$('search').value='';$('period').value='0'
+ window.scrollTo(0,0)
  document.body.dataset.view=button.dataset.tab
  $('heading').textContent=button.dataset.tab
  for(const tab of document.querySelectorAll('[data-tab]'))tab.classList.toggle('on',tab===button)
@@ -113,6 +178,13 @@ async function refresh(){
 function render(){
  if(!data)return
  const {account,rows,live}=data, active=account&&account===live.account&&Date.now()/1000-live.updated<35&&live.message==='MT5 connected'
+ if(previousAccount!==account){
+    month=rows.reduce((latest,t)=>t.date>latest?t.date:latest,'').slice(0,7)||new Date().toISOString().slice(0,7)
+    previousAccount=account;focusDay='';page=0
+ }
+ if($('mode').value==='open'||$('period').value!=='0')focusDay=''
+ $('dayFilter').hidden=!focusDay
+ $('dayFilter').textContent=focusDay+' · Clear date ×'
  const fresh=!account&&!rows.length&&document.body.dataset.view==='Overview'
  $('welcome').hidden=!fresh
  for(const id of ['filters','balance','workspace'])$(id).hidden=fresh
@@ -134,6 +206,12 @@ function render(){
  let k=$('group').value,key=k==='weekday'?new Date(t.date.slice(0,10)+'T12:00').toLocaleDateString('en',{weekday:'long'}):t[k]||'Unassigned'
  groups.set(key,(groups.get(key)||0)+p)
  }
+ const view=document.body.dataset.view
+ if(view==='Overview'){
+   if(!fresh)calendar(closed,active,live)
+   return
+ }
+ if(view==='Analytics'){
  const n=closed.length
  const cards=[['Net P&L',num(sum),n+' closed trades',tone(sum)],['Win rate',n?(100*wins/n).toFixed(1)+'%':'—',wins+'W · '+losses+'L · '+(n-wins-losses)+' flat'],['Profit factor',neg?num(pos/neg):pos?'∞':'—','Gross gains / losses'],['Max drawdown',num(dd),'Avg trade '+(n?num(sum/n):'—')]].map(([a,b,c,d])=>`<article><small>${a}</small><strong class="${d||''}">${b}</strong><small>${c}</small></article>`).join('')
  if($('metrics').lastCards!==cards){$('metrics').innerHTML=cards;$('metrics').lastCards=cards}
@@ -147,8 +225,10 @@ function render(){
  }else plot(curve,closed)
  const max=[...groups.values()].reduce((m,v)=>Math.max(m,Math.abs(v)),.001)
  $('groups').innerHTML=[...groups].sort((a,b)=>b[1]-a[1]).map(([key,v])=>`<div class="row between">${esc(key)}<span class="${tone(v)}">${num(v)}</span></div><div class="bar"><div class="${tone(v)}" style="width:${100*Math.abs(v)/max}%"></div></div>`).join('')||'<small>No closed trades in this view</small>'
+ return
+ }
  const open=$('mode').value==='open'
- list=open?(active?live.positions.filter(match):[]):closed.reverse()
+ list=open?(active?live.positions.filter(match):[]):closed.filter(t=>!focusDay||t.date.startsWith(focusDay)).reverse()
  page=Math.min(page,Math.max(0,Math.ceil(list.length/15)-1))
  $('rows').innerHTML=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}</td><td>${esc(t.trade_type)}</td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
  $('empty').hidden=!!list.length
@@ -206,7 +286,10 @@ $('del').onclick=()=>{if(confirm('Delete this manual entry?'))save(true)}
 $('cancel').onclick=()=>$('editor').close()
 $('rows').onclick=e=>{const tr=e.target.closest('[data-i]');if(tr)edit(list[tr.dataset.i])}
 $('rows').onkeydown=e=>{if(e.key==='Enter')e.target.click()}
-$('tools').onclick=()=>$('manage').showModal()
+$('tools').onclick=()=>{
+ $('csv').hidden=document.body.dataset.view!=='Trades'||/; wv\)/.test(navigator.userAgent)
+ $('manage').showModal()
+}
 $('add').onclick=()=>{$('manage').close();edit()}
 $('account').onchange=e=>{page=0;selected=e.target.value;refresh()}
 for(const id of ['search','period','group','mode','graph'])$(id).oninput=()=>{page=0;render()}
@@ -226,7 +309,7 @@ async function connect(wifi){
 $('wifi').onclick=()=>connect(true)
 $('usb').onclick=()=>connect(false)
 $('csv').onclick=()=>{
- if(!list.length)return
+ if(document.body.dataset.view!=='Trades'||!list.length)return
  const cols=Object.keys(list[0])
  const quote=x=>'"'+String(x??'').replaceAll('"','""')+'"'
  const csv=[cols,...list.map(t=>cols.map(k=>typeof t[k]==='string'&&/^\s*[=+@-]/.test(t[k])?"'"+t[k]:t[k]))].map(r=>r.map(quote).join(',')).join('\r\n')
