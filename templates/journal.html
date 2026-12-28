@@ -4,6 +4,13 @@
 *{box-sizing:border-box}body{margin:0;background:#0a101a;color:#eff4fc;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;--muted:#97a9bf;--line:#263347;--mint:#52e1b1}
 main,header{max-width:1280px;margin:auto;padding:18px 4%}header,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.between{justify-content:space-between}header{border-bottom:1px solid var(--line)}b{font-size:19px;letter-spacing:-.5px}i{background:var(--mint);color:#09261f;border-radius:9px;padding:3px 9px;margin-right:9px}h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1px;margin:8px 0}h2{font-size:16px;margin:0}small,label,#status,.muted,th{color:var(--muted);font-size:13px}button,select,input,textarea{font:inherit;color:inherit;background:#151f2f;border:1px solid #324159;border-radius:9px;padding:9px 13px;max-width:100%;min-width:0}button,select,tr[data-i]{cursor:pointer}button:hover,tr[data-i]:hover{background:#243348}.primary,.primary:hover{background:var(--mint);color:#072b23;font-weight:700}button:disabled{opacity:.45}section,article,dialog{background:#111a28;border:1px solid var(--line);padding:20px;border-radius:16px;min-width:0}section,.grid,nav{margin:16px 0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.split{grid-template-columns:2fr 1fr}.split section{margin:0}strong{display:block;font-size:clamp(20px,2.3vw,30px);margin:6px 0;overflow-wrap:anywhere;letter-spacing:-.7px}.up{color:var(--mint)}.down,#del{color:#ff8695}svg{width:100%;height:216px;display:block}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}th,td{padding:14px 10px;border-bottom:1px solid var(--line)}th{font-weight:500}td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}.bar{height:5px;border-radius:4px;background:#263347;margin:6px 0 15px}.bar div{height:100%;border-radius:inherit;background:currentColor}dialog{color:inherit;width:600px}dialog::backdrop{background:#030712bd}form .grid{grid-template-columns:1fr 1fr}label input,textarea{display:block;width:100%;color:white;margin-top:4px}#empty{text-align:center;padding:36px 0}#groups{max-height:235px;overflow:auto;margin-top:15px}#search{width:165px}#account{max-width:100%}#status{overflow-wrap:anywhere}button:focus-visible,input:focus{outline:2px solid var(--mint)}
 @media(max-width:760px){.grid{grid-template-columns:1fr 1fr;gap:9px}.split{grid-template-columns:1fr}section,article{padding:13px}header,main{padding:12px 4%}button,select,input{padding:9px;font-size:13px}#account{width:100%}svg{height:170px}small{font-size:12px}td,th{padding:12px 6px}.wide{display:none}}
+@media(prefers-reduced-motion:no-preference){
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes rise{from{opacity:.25;transform:translateY(5px)}}
+#chart svg{animation:reveal .55s ease-out}
+dialog[open],article{animation:rise .25s ease-out}
+button,tr{transition:background .16s}
+}
 </style>
 <header><b><i>↗</i>Ledger</b><div class="row"><span id="status" role="status"></span></div></header>
 <main>
@@ -59,7 +66,8 @@ function render(){
  groups.set(key,(groups.get(key)||0)+p)
  }
  const n=closed.length
- $('metrics').innerHTML=[['Net P&L',num(sum),n+' closed trades',tone(sum)],['Win rate',n?(100*wins/n).toFixed(1)+'%':'—',wins+'W · '+losses+'L · '+(n-wins-losses)+' flat'],['Profit factor',neg?num(pos/neg):pos?'∞':'—','Gross gains / losses'],['Max drawdown',num(dd),'Avg trade '+(n?num(sum/n):'—')]].map(([a,b,c,d])=>`<article><small>${a}</small><strong class="${d||''}">${b}</strong><small>${c}</small></article>`).join('')
+ const cards=[['Net P&L',num(sum),n+' closed trades',tone(sum)],['Win rate',n?(100*wins/n).toFixed(1)+'%':'—',wins+'W · '+losses+'L · '+(n-wins-losses)+' flat'],['Profit factor',neg?num(pos/neg):pos?'∞':'—','Gross gains / losses'],['Max drawdown',num(dd),'Avg trade '+(n?num(sum/n):'—')]].map(([a,b,c,d])=>`<article><small>${a}</small><strong class="${d||''}">${b}</strong><small>${c}</small></article>`).join('')
+ if($('metrics').lastCards!==cards){$('metrics').innerHTML=cards;$('metrics').lastCards=cards}
  let high=0
  const series=$('graph').selectedIndex
  if(series===1)plot(curve.map(v=>v-(high=Math.max(high,v))),closed)
@@ -86,6 +94,9 @@ function plot(values,trades){
  const color=values.at(-1)<0?'#ff8695':'#52e1b1'
  const bars=$('graph').selectedIndex!==2?'':values.slice(1).map((v,i)=>`<rect x="${(i+.1)*600/n}" y="${Math.min(y(0),y(v))}" width="${480/n}" height="${Math.abs(y(0)-y(v))}" fill="${v<0?'#ff8695':'#52e1b1'}"/>`).join('')
  const monthly=$('graph').selectedIndex===2
+ const chartKey=JSON.stringify([values,trades[0]?.date,trades.at(-1)?.date,$('graph').value])
+ if($('chart').lastKey===chartKey)return
+ $('chart').lastKey=chartKey
  $('chart').innerHTML=n?`<svg viewBox="0 0 600 216" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${[20,64,108,152,196].map(v=>'<path stroke="#243348" d="M0 '+v+'H600"/>').join('')}<path d="M0 ${y(0)}H600" stroke="#8193aa" stroke-dasharray="4 5"/>${monthly?bars:`<polygon points="0,216 ${line} 600,216" fill="url(#fill)"/><polyline points="${line}" stroke="${color}" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>`}</svg>`:'<p class="muted">Your curve starts with the first closed trade.</p>'
  $('dates').textContent=n?trades[0].date.slice(0,10)+' → '+trades.at(-1).date.slice(0,10):''
  $('hover').textContent=n?num(lo)+' to '+num(hi):''
