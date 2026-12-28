@@ -5,7 +5,7 @@
 body{--bg:#f5f6fb;--panel:#fff;--fg:#191b33;--line:#e1e4f0;--muted:#606782;--rail:#edeef6;--accent:#5542cf;--tint:#eeebff;--mint:#007956;--gain:#dcf7ee;--red:#b73050;--loss:#ffe7ed;--shadow:0 3px 12px #20205406;color-scheme:light}
 body.dark{--bg:#0d0f19;--panel:#171a29;--fg:#f1f2ff;--line:#2b3046;--muted:#a9b0cb;--rail:#101321;--accent:#b3a4ff;--tint:#312a57;--mint:#59e4b4;--gain:#113a35;--red:#ff91a6;--loss:#452332;--shadow:none;color-scheme:dark}
 body{--inactive:var(--muted);background:var(--bg);color:var(--fg);margin:0;font:14px/1.55 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
-[hidden],header>span,body:not([data-view="Overview"]) :is(#overview,#balance),body:not([data-view="Trades"]) :is(#trades,#search),body:not([data-view="Analytics"]) :is(.performance,#ai,details),body[data-view="Overview"] #filters{display:none!important}
+[hidden],header>span,body:not([data-view="Overview"]) :is(#overview,#balance),body:not([data-view="Trades"]) :is(#trades,#search),body:not([data-view="AI review"]) #ai,body[data-view="AI review"] #filters,body:not([data-view="Analytics"]) :is(.performance,details),body[data-view="Overview"] #filters{display:none!important}
 header,.row,nav,header b,header button{display:flex;align-items:center;gap:10px}
 .row,nav{flex-wrap:wrap}.between{justify-content:space-between}
 header{padding:0 max(4vw,calc((100vw - 1360px)/2));background:var(--panel);border-bottom:1px solid var(--line);min-height:76px;gap:6px}
@@ -141,7 +141,7 @@ dialog[open],section,article{animation:slide .2s ease-out}
 </style>
 <body data-view="Overview"><header><b><img src="/favicon.ico" width="40" height="40" alt="">Trade Journal</b><span>WORKSPACE</span>
 <button data-tab="Overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-tab="Trades" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5"/></svg>Trades</button><button data-tab="Analytics" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 17v-5 M12 17V6 M17 17V9"/></svg>Analytics</button>
-<button id="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9 M17 7h3 M4 17h4 M12 17h8 M13 4h4v6h-4z M8 14h4v6H8z"/></svg>Manage</button>
+<button data-tab="AI review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3Q10 12 1 12Q10 12 10 21Q10 12 19 12Q10 12 10 3ZM19 1v7m-3-3.5h6"/></svg>AI review</button><button id="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9 M17 7h3 M4 17h4 M12 17h8 M13 4h4v6h-4z M8 14h4v6H8z"/></svg>Manage</button>
 <div id="theme" role="group" aria-label="Appearance">
 <button data-theme="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Light</button>
 <button data-theme="dark"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg>Dark</button></div></header>
@@ -157,7 +157,7 @@ dialog[open],section,article{animation:slide .2s ease-out}
 <div class="grid performance" id="metrics"></div>
 <div class="grid split performance"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
-<section id="ai" hidden><h2>AI analytics · full account</h2><p id="score"></p><small>Local model estimates profitable vs. non-profitable closes using entry time, symbol and side. The newest 20% are reserved for testing. Baseline always picks the most common training outcome. Lower Brier scores indicate better probability estimates. Historical results only.</small></section>
+<section id="ai"><div class="row between"><h2>Account model</h2><small id="modelState"></small></div><div id="score"></div><p class="muted">Local logistic regression uses symbol, side, entry weekday and four-hour UTC block. The latest 20% by entry time are held out. Results describe historical trades only.</p></section>
 <section id="trades"><div class="row between"><div class="row"><h2>Trade journal</h2><button class="primary" onclick="edit()">＋ Log trade</button></div><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
 <button id="dayFilter" hidden></button><div class="scroll"><table><thead><tr><th>Symbol</th><th>Side</th><th>Net P&L</th><th>Lots</th><th>Entry</th><th>Exit</th><th>Strategy</th><th>Closed</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
@@ -275,9 +275,28 @@ function render(){
  $('status').textContent=live.message+(live.updated?' · '+new Date(live.updated*1000).toLocaleTimeString():'')
  $('balance').textContent=active?'Balance '+num(live.balance)+'   ·   Equity '+num(live.equity)+'   ·   '+live.positions.length+' open':account?'Saved history · live values unavailable':'Manual journal · results based on recorded net P&L'
  if(data.coverage?.fills)$('balance').textContent+=' · '+data.coverage.fills+' fills since '+new Date(data.coverage.first).toISOString().slice(0,10)+' UTC'
- const m=data.model
- $('ai').hidden=!m
- if(m)$('score').textContent=m.message+(m.test?' · Accuracy '+m.accuracy+'% vs '+m.baseline+'% baseline · Brier '+m.brier+' · '+m.train+' training / '+m.test+' test': ' · '+m.samples+' eligible')
+ if(document.body.dataset.view==='AI review'){
+   const m=data.model
+   $('modelState').textContent=m?.test?'Tested on '+m.test+' unseen trades':'Waiting for eligible history'
+   const progress=m?.samples||0
+   const meter=(label,value)=>`<div class="row between"><b>${label}</b><b>${value}%</b></div><div class="track"><div style="width:${value}%"></div></div>`
+   const status=m?.test?`<div class="grid split"><div><h2>${m.message}</h2><p>${m.train} training trades · ${m.test} test trades</p>
+   ${meter('Model accuracy',m.accuracy)}${meter('Majority baseline',m.baseline)}
+   <small>The baseline always picks the most frequent training outcome.</small></div>
+   <div><h2>Probability error</h2><strong>${m.brier}</strong><p>Baseline ${m.baselineBrier}</p><small>Lower Brier scores mean smaller probability errors.</small></div></div>
+   <h2>Estimated vs. actual win rates</h2><div class="scroll"><table><tr><th>Test trades</th><th>Model estimate</th><th>Actual</th></tr>${m.buckets.map(b=>`<tr><td>${b.size}</td><td>${b.estimate}%</td><td>${b.observed}%</td></tr>`).join('')}</table></div>`:
+   `<div class="training"><h2>${m?'Building your training set':'Connect your MT5 history'}</h2><strong>${progress} <em>/ 150 trades</em></strong><div class="track"><div style="width:${Math.min(100,100*progress/150)}%"></div></div>
+   <p>${m?m.message:'Select a synced MT5 account. Manual entries lack verified opening times and are excluded.'}</p>
+   <small>Training starts automatically once enough completed Buy and Sell records are available, with both profitable and non-profitable outcomes. Mixed reversals are excluded.</small></div>`
+   const counts=new Map()
+   for(const t of rows.filter(t=>t.status!=='open')){
+      const bucket=counts.get(t.asset)||{n:0,total:0}
+      bucket.n++;bucket.total+=t.profit_loss;counts.set(t.asset,bucket)
+   }
+   const ranked=[...counts].sort((a,b)=>b[1].total-a[1].total)
+   $('score').innerHTML=status+(ranked.length?`<div class="note"><h2>Account observations</h2><p>${ranked.length>1?'Highest net':'Net result'} · ${esc(ranked[0][0])} · ${num(ranked[0][1].total)} across ${ranked[0][1].n} trades.</p>${ranked.length>1?`<p>Lowest net · ${esc(ranked.at(-1)[0])} · ${num(ranked.at(-1)[1].total)} across ${ranked.at(-1)[1].n} trades.</p>`:''}<small>Descriptive totals across the account, separate from model results.</small></div>`:'')
+   return
+ }
  const match=t=>[t.asset,t.strategy,t.notes,t.session,t.trade_type,t.ticket].join(' ').toLowerCase().includes($('search').value.toLowerCase())
  const days=+$('period').value
  const closed=rows.filter(t=>t.status!=='open'&&match(t)&&(!days||Date.parse(t.date)>=Date.now()-days*86400000)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))

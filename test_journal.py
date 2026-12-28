@@ -64,6 +64,7 @@ class TestJournal(unittest.TestCase):
         self.assertNotIn("accuracy",evaluate(rows[:149]))
         result=evaluate(rows)
         self.assertEqual(result["test"],40)
+        self.assertEqual(sum(b["size"] for b in result["buckets"]),40)
         self.assertGreater(result["accuracy"],result["baseline"])
         for row in rows[-40:]:
             row["profit_loss"]*=-1

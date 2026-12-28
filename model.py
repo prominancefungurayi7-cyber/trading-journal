@@ -48,4 +48,12 @@ def evaluate(rows):
     report.update(train=len(train),test=len(test),accuracy=round(float(accuracy)*100,1),
                   baseline=round(float(baseline)*100,1),brier=round(float(brier),3),
                   message="Outperformed baseline on this sample" if better else "No clear improvement over baseline")
+    report["baselineBrier"] = round(float(np.mean((y.mean()-actual)**2)),3)
+    report["buckets"] = []
+    for lower,upper in [(0,.4),(.4,.6),(.6,1.01)]:
+        mask = (probabilities>=lower) & (probabilities<upper)
+        if mask.any():
+            report["buckets"].append(dict(size=int(mask.sum()),
+                estimate=round(float(probabilities[mask].mean())*100,1),
+                observed=round(float(actual[mask].mean())*100,1)))
     return report
