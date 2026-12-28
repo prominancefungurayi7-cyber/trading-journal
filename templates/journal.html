@@ -11,7 +11,7 @@ main,header{max-width:1280px;margin:auto;padding:18px 4%}header,.row,nav{display
 <div class="muted" id="balance"></div>
 <nav><select id="period" aria-label="Period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select><input placeholder="Search trades" id="search" type="search"><button id="tools">Manage</button></nav>
 <div class="grid" id="metrics"></div>
-<div class="grid split"><section><div class="row between"><h2>Cumulative net P&L</h2><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
+<div class="grid split"><section><div class="row between"><select id="graph" aria-label="Performance chart"><option>Cumulative net P&L</option><option>Drawdown</option><option>Monthly net P&L</option></select><small id="hover"></small></div><div id="chart"></div><div class="row between muted" id="dates"></div></section>
 <section><div class="row between"><h2>Breakdown</h2><select aria-label="Group by" id="group"><option value="asset">Symbol</option><option value="strategy">Strategy</option><option value="session">Session</option><option value="emotion_before">Emotion</option><option value="weekday">Weekday</option></select></div><div id="groups"></div></section></div>
 <section id="ai" hidden><h2>AI analytics · full account</h2><p id="score"></p><small>Local model estimates profitable vs. non-profitable closes using entry time, symbol and side. The newest 20% are reserved for testing. Baseline always picks the most common training outcome. Lower Brier scores indicate better probability estimates. Historical results only.</small></section>
 <section><div class="row between"><h2>Trade journal</h2><select id="mode" aria-label="Trade status"><option value="closed">Closed</option><option value="open">Open positions</option></select></div>
@@ -60,7 +60,14 @@ function render(){
  }
  const n=closed.length
  $('metrics').innerHTML=[['Net P&L',num(sum),n+' closed trades',tone(sum)],['Win rate',n?(100*wins/n).toFixed(1)+'%':'—',wins+'W · '+losses+'L · '+(n-wins-losses)+' flat'],['Profit factor',neg?num(pos/neg):pos?'∞':'—','Gross gains / losses'],['Max drawdown',num(dd),'Avg trade '+(n?num(sum/n):'—')]].map(([a,b,c,d])=>`<article><small>${a}</small><strong class="${d||''}">${b}</strong><small>${c}</small></article>`).join('')
- plot(curve,closed)
+ let high=0
+ const series=$('graph').selectedIndex
+ if(series===1)plot(curve.map(v=>v-(high=Math.max(high,v))),closed)
+ else if(series===2){
+ const months=new Map()
+ for(const t of closed){const k=t.date.slice(0,7);months.set(k,(months.get(k)||0)+t.profit_loss)}
+ plot([0,...months.values()],[...months.keys()].map(date=>({date})))
+ }else plot(curve,closed)
  const max=[...groups.values()].reduce((m,v)=>Math.max(m,Math.abs(v)),.001)
  $('groups').innerHTML=[...groups].sort((a,b)=>b[1]-a[1]).map(([key,v])=>`<div class="row between">${esc(key)}<span class="${tone(v)}">${num(v)}</span></div><div class="bar"><div class="${tone(v)}" style="width:${100*Math.abs(v)/max}%"></div></div>`).join('')||'<small>No closed trades in this view</small>'
  const open=$('mode').value==='open'
@@ -77,12 +84,14 @@ function plot(values,trades){
  const y=v=>196-176*(v-lo)/(hi-lo||1)
  const line=values.map((v,i)=>(600*i/(n||1))+','+y(v)).join(' ')
  const color=values.at(-1)<0?'#ff8695':'#52e1b1'
- $('chart').innerHTML=n?`<svg viewBox="0 0 600 216" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${[20,64,108,152,196].map(v=>'<path stroke="#243348" d="M0 '+v+'H600"/>').join('')}<path d="M0 ${y(0)}H600" stroke="#8193aa" stroke-dasharray="4 5"/><polygon points="0,216 ${line} 600,216" fill="url(#fill)"/><polyline points="${line}" stroke="${color}" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`:'<p class="muted">Your curve starts with the first closed trade.</p>'
+ const bars=$('graph').selectedIndex!==2?'':values.slice(1).map((v,i)=>`<rect x="${(i+.1)*600/n}" y="${Math.min(y(0),y(v))}" width="${480/n}" height="${Math.abs(y(0)-y(v))}" fill="${v<0?'#ff8695':'#52e1b1'}"/>`).join('')
+ const monthly=$('graph').selectedIndex===2
+ $('chart').innerHTML=n?`<svg viewBox="0 0 600 216" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${[20,64,108,152,196].map(v=>'<path stroke="#243348" d="M0 '+v+'H600"/>').join('')}<path d="M0 ${y(0)}H600" stroke="#8193aa" stroke-dasharray="4 5"/>${monthly?bars:`<polygon points="0,216 ${line} 600,216" fill="url(#fill)"/><polyline points="${line}" stroke="${color}" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>`}</svg>`:'<p class="muted">Your curve starts with the first closed trade.</p>'
  $('dates').textContent=n?trades[0].date.slice(0,10)+' → '+trades.at(-1).date.slice(0,10):''
  $('hover').textContent=n?num(lo)+' to '+num(hi):''
  const dates=trades.map(t=>t.date.slice(0,10))
  $('chart').onpointermove=e=>{
- const box=$('chart').getBoundingClientRect(),i=Math.round(n*(e.clientX-box.left)/box.width)
+ const box=$('chart').getBoundingClientRect(),i=(monthly?Math.ceil:Math.round)(n*(e.clientX-box.left)/box.width)
  if(values[i]!=null)$('hover').textContent=(dates[i-1]||'Start')+' · '+num(values[i])
  }
 }
@@ -120,7 +129,7 @@ $('rows').onkeydown=e=>{if(e.key==='Enter')e.target.click()}
 $('tools').onclick=()=>$('manage').showModal()
 $('add').onclick=()=>{$('manage').close();edit()}
 $('account').onchange=e=>{page=0;selected=e.target.value;refresh()}
-for(const id of ['search','period','group','mode'])$(id).oninput=()=>{page=0;render()}
+for(const id of ['search','period','group','mode','graph'])$(id).oninput=()=>{page=0;render()}
 $('prev').onclick=()=>{page--;render()}
 $('next').onclick=()=>{page++;render()}
 $('pair').onclick=async()=>{
