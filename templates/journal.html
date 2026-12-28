@@ -204,7 +204,22 @@ header{padding:10px 3%}header>button{font-size:11px;padding:8px 0;white-space:no
 #sampleBanner{font-size:12px}
 #intro button{width:100%}
 #theme button[data-theme]{padding:6px}
-}</style>
+}@media(prefers-reduced-motion:no-preference){
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes expand{from{transform:scaleX(0)}}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@keyframes ink{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes breathe{50%{box-shadow:0 0 0 7px #10b98808}}
+#status.live:before{animation:breathe 2.5s ease-in-out infinite}
+#intro svg g:not(:first-child){transform-box:fill-box;transform-origin:center;animation:grow .65s cubic-bezier(.2,.8,.2,1) both}
+#intro svg>path,#chart polyline{stroke-dasharray:1;animation:ink 1.15s ease-out both}
+.hist i{animation:grow .55s ease-out both}
+.track>div{animation:expand .8s ease-out both}
+#calendar [data-date],#rows tr,#score .grid>div{animation:enter .38s ease-out both}
+#calendar button{transition:transform .15s ease}
+}
+body.still *,body.still *:before{animation:none!important;transition:none!important}
+</style>
 <body data-view="Overview"><header><b><img src="/favicon.ico" width="40" height="40" alt="">Trade Journal</b><span>WORKSPACE</span>
 <button data-tab="Overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Overview</button><button data-tab="Trades" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h16v18H4z M8 8h8 M8 12h8 M8 16h5"/></svg>Trades</button><button data-tab="Analytics" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18 M7 17v-5 M12 17V6 M17 17V9"/></svg>Analytics</button>
 <button data-tab="AI review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 3Q10 12 1 12Q10 12 10 21Q10 12 19 12Q10 12 10 3ZM19 1v7m-3-3.5h6"/></svg>AI review</button><button id="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9 M17 7h3 M4 17h4 M12 17h8 M13 4h4v6h-4z M8 14h4v6H8z"/></svg>Manage</button>
@@ -232,7 +247,7 @@ header{padding:10px 3%}header>button{font-size:11px;padding:8px 0;white-space:no
 <div id="empty" class="muted"></div><div class="row between"><small id="count"></small><div><button id="prev">←</button> <button id="next">→</button></div></div></section>
 <details><summary class="muted">Calculation notes</summary><small>Metrics use completed positions only. Drawdown measures the largest drop in cumulative net P&L in currency units. MT5 times are UTC. Manual times are local.</small></details>
 </div></main>
-<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button onclick="showSample()">View sample</button><button id="csv">Export view</button><button id="pair">Android connection</button></div>
+<dialog id="manage"><div class="row between"><h2>Manage journal</h2><button onclick="$('manage').close()">Close</button></div><br><div class="row"><button class="primary" id="add">Add manual trade</button><button onclick="showSample()">View sample</button><button id="csv">Export view</button><button id="motion"></button><button id="pair">Android connection</button></div>
 <div hidden id="wireless"><p>On the same Wi-Fi, open Android 11+ Developer options → Wireless debugging. Enter the address and port on that screen. For first use, tap Pair device with pairing code and enter its separate port and code below. Keep the pairing screen open.</p>
 <div class="grid split"><label>Phone IPv4<input id="ip" placeholder="192.168.1.12"></label><label>Connection port<input id="port" inputmode="numeric"></label><label>Pairing code<input type="password" id="code" autocomplete="off"></label><label>Pairing port<input id="pairPort" inputmode="numeric"></label></div>
 <button id="wifi" class="primary">Connect Wi-Fi</button> <button id="usb">Use USB</button><p role="status" id="pairStatus"></p></div></dialog>
@@ -253,6 +268,19 @@ for(const button of $('theme').children)button.onclick=()=>{
 }
 appearance.addEventListener('change',paintTheme)
 paintTheme()
+function setMotion(){
+ const off=localStorage.getItem('motion')==='off'
+ document.body.classList.toggle('still',off)
+ $('motion').textContent=off?'Motion off':'Motion on'
+ $('motion').setAttribute('aria-pressed',String(!off))
+}
+$('motion').onclick=()=>{localStorage.setItem('motion',document.body.classList.contains('still')?'on':'off');setMotion()}
+setMotion()
+document.querySelector('#intro svg>path')?.setAttribute('pathLength','1')
+function stagger(selector,delay){
+ document.querySelectorAll(selector).forEach((el,i)=>el.style.animationDelay=(i*delay)+'ms')
+}
+stagger('#intro svg g',55)
 let month, focusDay='', previousAccount
 function changeMonth(delta){
  const d=new Date(month+'-01T12:00:00Z')
@@ -282,6 +310,11 @@ function calendar(trades,active,live){
   const date=start.toISOString().slice(0,10),v=daily.get(date)
   html+='<button '+(v===undefined?'disabled':'data-date="'+date+'" class="'+tone(v)+'" title="'+num(v)+'"')+'>'+d+'<span>'+(v===undefined?'':(v>0?'+':'')+compact.format(v))+'</span></button>'
  }
+ const key=JSON.stringify([month,trades.map(t=>[t.date,t.profit_loss,t.asset])])
+ const rebuild=$('calendar').dataset.ready!=='true'||$('calendar').lastKey!==key
+ if(rebuild){
+ $('calendar').lastKey=key
+ $('calendar').dataset.ready='true'
  $('calendar').innerHTML=html
  const monthTrades=trades.filter(t=>t.date.startsWith(month))
  const byAsset=new Map(),counts=new Map()
@@ -315,6 +348,9 @@ function calendar(trades,active,live){
  const ranked=[...byAsset].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))
  const top=Math.abs(ranked[0]?.[1])||1
  $('markets').innerHTML=ranked.map(([name,v])=>`<button data-symbol="${esc(name)}"><div class="row between"><b>${esc(name)}</b><b class="${tone(v)}">${money(v)}</b></div><div class="track"><div class="${tone(v)}" style="width:${100*Math.abs(v)/top}%"></div></div></button>`).join('')||'<p class="muted">No trades this month</p>'
+ stagger('#calendar [data-date]',14)
+ stagger('.hist i',16)
+ }
  $('exposure').innerHTML=active?'<strong>'+num(live.positions.reduce((a,t)=>a+t.profit_loss,0))+'</strong><small>Floating P&L · '+live.positions.length+' open positions</small>':'<p class="muted">Connect MT5 to view open positions.</p>'
 }
 let assetMonth=null
@@ -357,7 +393,8 @@ async function refresh(){
  render()
  }catch(e){if(id===seq)$('status').textContent='Offline · showing last snapshot'}
 }
-const currentData=()=>data\nlet example=null
+const currentData=()=>data
+let example=null
 async function showSample(){
  try{
    const res=await fetch('/example')
@@ -374,7 +411,7 @@ function leaveSample(){
  $('sampleBanner').hidden=true
  document.querySelector('[data-tab="Overview"]').click()
 }
-function render(dataOverride){
+function render(){
  const data=example||currentData()
 
  if(!data)return
@@ -413,7 +450,8 @@ function render(dataOverride){
       bucket.n++;bucket.total+=t.profit_loss;counts.set(t.asset,bucket)
    }
    const ranked=[...counts].sort((a,b)=>b[1].total-a[1].total)
-   $('score').innerHTML=status+(ranked.length?`<div class="note"><h2>Account observations</h2><p>${ranked.length>1?'Highest net':'Net result'} · ${esc(ranked[0][0])} · ${num(ranked[0][1].total)} across ${ranked[0][1].n} trades.</p>${ranked.length>1?`<p>Lowest net · ${esc(ranked.at(-1)[0])} · ${num(ranked.at(-1)[1].total)} across ${ranked.at(-1)[1].n} trades.</p>`:''}<small>Descriptive totals across the account, separate from model results.</small></div>`:'')
+   const report=status+(ranked.length?`<div class="note"><h2>Account observations</h2><p>${ranked.length>1?'Highest net':'Net result'} · ${esc(ranked[0][0])} · ${num(ranked[0][1].total)} across ${ranked[0][1].n} trades.</p>${ranked.length>1?`<p>Lowest net · ${esc(ranked.at(-1)[0])} · ${num(ranked.at(-1)[1].total)} across ${ranked.at(-1)[1].n} trades.</p>`:''}<small>Descriptive totals across the account, separate from model results.</small></div>`:'')
+   if($('score').last!==report){$('score').innerHTML=report;$('score').last=report}
    return
  }
  const match=t=>[t.asset,t.strategy,t.notes,t.session,t.trade_type,t.ticket].join(' ').toLowerCase().includes($('search').value.toLowerCase())
@@ -449,11 +487,17 @@ function render(dataOverride){
  return
  }
  const open=$('mode').value==='open'
+ $('reviewFilter').onchange=()=>{page=0;render()}
  $('reviewFilter').hidden=open
  const review=$('reviewFilter').value
  list=open?(active?live.positions.filter(match):[]):closed.filter(t=>!review||Boolean(t.notes?.trim())===(review==='done')).filter(t=>assetMonth?t.asset===assetMonth.asset&&t.date.startsWith(assetMonth.month):!focusDay||t.date.startsWith(focusDay)).reverse()
  page=Math.min(page,Math.max(0,Math.ceil(list.length/15)-1))
- $('rows').innerHTML=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}<small>${open?'Live':t.notes?.trim()?'Notes saved':'Needs notes'}</small></td><td><span class="${t.trade_type==='Buy'?'up':t.trade_type==='Sell'?'down':''}">${esc(t.trade_type)}</span></td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
+ const markup=list.slice(page*15,page*15+15).map((t,i)=>`<tr ${open?'':'tabindex="0" data-i="'+(page*15+i)+'"'}><td>${esc(t.asset)}<small>${open?'Live':t.notes?.trim()?'Notes saved':'Needs notes'}</small></td><td><span class="${t.trade_type==='Buy'?'up':t.trade_type==='Sell'?'down':''}">${esc(t.trade_type)}</span></td><td class="${tone(t.profit_loss)}">${num(t.profit_loss)}</td><td>${t.lot_size??'—'}</td><td>${t.entry??'—'}</td><td>${t.exit_price??'—'}</td><td>${esc(t.strategy||'—')}</td><td>${esc(t.date?.slice(0,16).replace('T',' ')||'Live')}</td></tr>`).join('')
+ if($('rows').last!==markup){
+ $('rows').innerHTML=markup
+ $('rows').last=markup
+ stagger('#rows tr',22)
+ }
  $('empty').hidden=!!list.length
  $('empty').textContent=open?'No matching live positions':rows.length?'No matching trades':'Open MT5 on Windows to sync, or add a manual trade.'
  $('count').textContent=list.length+' records · Page '+(page+1)+(open?' · Floating P&L':' · Select a trade to review')
@@ -469,7 +513,7 @@ function plot(values,trades){
  const chartKey=JSON.stringify([values,trades[0]?.date,trades.at(-1)?.date,$('graph').value])
  if($('chart').lastKey===chartKey)return
  $('chart').lastKey=chartKey
- $('chart').innerHTML=n?`<svg viewBox="0 0 600 216" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${[20,64,108,152,196].map(v=>'<path stroke="var(--line)" d="M0 '+v+'H600"/>').join('')}<path d="M0 ${y(0)}H600" stroke="#8193aa" stroke-dasharray="4 5"/>${monthly?bars:`<polygon points="0,216 ${line} 600,216" fill="url(#fill)"/><polyline points="${line}" stroke="${color}" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>`}</svg>`:'<p class="muted">Your curve starts with the first closed trade.</p>'
+ $('chart').innerHTML=n?`<svg viewBox="0 0 600 216" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".28"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>${[20,64,108,152,196].map(v=>'<path stroke="var(--line)" d="M0 '+v+'H600"/>').join('')}<path d="M0 ${y(0)}H600" stroke="#8193aa" stroke-dasharray="4 5"/>${monthly?bars:`<polygon points="0,216 ${line} 600,216" fill="url(#fill)"/><polyline pathLength="1" points="${line}" stroke="${color}" fill="none" stroke-width="3" vector-effect="non-scaling-stroke"/>`}</svg>`:'<p class="muted">Your curve starts with the first closed trade.</p>'
  $('dates').textContent=n?trades[0].date.slice(0,10)+' → '+trades.at(-1).date.slice(0,10):''
  $('hover').textContent=n?num(lo)+' to '+num(hi):''
  const dates=trades.map(t=>t.date.slice(0,10))
@@ -481,7 +525,8 @@ function plot(values,trades){
  if(values[i]!=null)$('hover').textContent=(dates[i-1]||'Start')+' · '+num(values[i])
  }
 }
-function edit(t={}){\n if(example){alert('This sample is read-only. Exit the sample to log or edit trades.');return}
+function edit(t={}){
+ if(example){alert('This sample is read-only. Exit the sample to log or edit trades.');return}
  editing={account:t.ticket?data.account:'',id:t.id,ticket:t.ticket}
  $('title').textContent=t.asset||'New manual trade'
  $('detail').textContent=t.ticket?'MT5 #'+t.ticket+' · Net '+num(t.profit_loss)+' · Swap & fees '+num(t.costs):'Enter broker net P&L including all costs.'
@@ -501,7 +546,8 @@ async function post(path,obj){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)})
  if(!r.ok)throw Error()
 }
-async function save(remove){\n if(example)return
+async function save(remove){
+ if(example)return
  try{
  await post('/save',{...editing,...Object.fromEntries(new FormData($('form'))),delete:remove})
  $('editor').close();selected=editing.account;page=0;await refresh()
