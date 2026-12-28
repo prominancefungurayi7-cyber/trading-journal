@@ -16,11 +16,20 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
           clearInterval(probe)
           const visible=id=>$(id).getClientRects().length>0
           const results=[visible('overview')&&!visible('trades')&&!visible('metrics')]
+          const checkThemes=()=>{
+            for(const mode of ['light','dark']){
+              const button=document.querySelector('[data-theme='+mode+']')
+              button.click()
+              results.push(button.getAttribute('aria-pressed')==='true'&&localStorage.getItem('theme')===mode&&document.body.classList.contains('dark')===(mode==='dark'))
+            }
+          }
+          checkThemes()
           document.querySelector('[data-date]').click()
+          checkThemes()
           results.push(!visible('overview')&&visible('trades')&&!visible('metrics')&&$('rows').textContent.includes('EURUSD'))
           document.querySelector('[data-tab="Analytics"]').click()
           results.push(!visible('overview')&&!visible('trades')&&visible('metrics'))
-          document.body.dataset.passed=String(results.every(Boolean))
+          checkThemes()\n          document.body.dataset.passed=String(results.every(Boolean))
         },100)
         </script></html>""")
     app.app.view_functions['dashboard']=test_views
