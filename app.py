@@ -1,4 +1,4 @@
-﻿from flask import Flask, render_template, request, redirect, jsonify
+from flask import Flask, render_template, request, redirect, jsonify
 import sqlite3
 from datetime import datetime
 import shutil
@@ -102,12 +102,18 @@ def data():
         if snapshot["account"] and snapshot["account"] not in accounts:
             accounts.append(snapshot["account"])
         account = request.args.get("account",snapshot["account"] or (accounts[0] if accounts else ""))
+        coverage = None
         if account:
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='executions'").fetchone():
+                coverage = dict(conn.execute("""SELECT count(*) AS fills,
+                    min(json_extract(payload,'$.time_msc')) AS first,
+                    max(json_extract(payload,'$.time_msc')) AS last FROM executions
+                    WHERE account=? AND json_extract(payload,'$.type') IN (0,1)""",(account,)).fetchone())
             rows = [dict(json.loads(r[0]), **json.loads(r[1])) for r in conn.execute(
                 "SELECT payload,journal FROM imported WHERE account=?", (account,))]
         else:
             rows = [dict(r) for r in conn.execute("SELECT * FROM trades")]
-    return jsonify(account=account,accounts=accounts,rows=rows,live=snapshot)
+    return jsonify(coverage=coverage,account=account,accounts=accounts,rows=rows,live=snapshot)
 
 
 @app.post("/save")

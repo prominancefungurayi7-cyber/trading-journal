@@ -1,4 +1,4 @@
-﻿"""Read the currently selected desktop terminal, without login or trade requests."""
+"""Read the currently selected desktop terminal, without login or trade requests."""
 import json
 import time
 import threading
@@ -29,7 +29,8 @@ def summarize(deals, positions):
             return sum(d.price*d.volume for d in legs)/sum(d.volume for d in legs)
         costs = sum(d.commission+d.swap+d.fee for d in rows)
         reversal = any(d.entry == 2 for d in rows)
-        yield dict(ticket=str(key), asset=first.symbol,
+        yield dict(opened=datetime.fromtimestamp(first.time_msc/1000, timezone.utc).isoformat(),
+                   ticket=str(key), asset=first.symbol,
                    trade_type="Mixed" if reversal else ("Buy" if first.type == 0 else "Sell"),
                    entry=None if reversal else price(True),
                    exit_price=None if reversal else price(False),
@@ -44,14 +45,27 @@ def sync(mt, db):
     if not a or not mt.terminal_info().connected:
         raise ConnectionError
     account = f"{a.server} / {a.login} / {a.currency}"
-    deals = mt.history_deals_get(datetime(1970,1,1,tzinfo=timezone.utc),
-                                 datetime.now(timezone.utc)+timedelta(days=1))
+    start_at = datetime(1970,1,1,tzinfo=timezone.utc)
+    end_at = datetime.now(timezone.utc)+timedelta(days=1)
+    deals = mt.history_deals_get(start_at, end_at)
+    if deals is None or mt.history_deals_total(start_at, end_at) != len(deals):
+        raise ConnectionError("History changed or incomplete, retrying")
     positions = mt.positions_get()
     check = mt.account_info()
     if deals is None or positions is None or (a.login,a.server) != (check.login,check.server):
         raise ConnectionError
     with closing(db()) as conn, conn:
-        for row in summarize(deals, positions):
+        conn.execute("""CREATE TABLE IF NOT EXISTS executions(
+            account TEXT, ticket TEXT, payload TEXT, PRIMARY KEY(account,ticket))""")
+        conn.executemany("""INSERT INTO executions VALUES(?,?,?)
+            ON CONFLICT(account,ticket) DO UPDATE SET payload=excluded.payload
+            WHERE payload != excluded.payload""",
+            ((account,str(d.ticket),json.dumps(d._asdict() if hasattr(d,"_asdict") else vars(d)))
+             for d in deals))
+        from types import SimpleNamespace
+        history = [SimpleNamespace(**json.loads(r[0])) for r in conn.execute(
+            "SELECT payload FROM executions WHERE account=?", (account,))]
+        for row in summarize(history, positions):
             payload = json.dumps(row)
             conn.execute("""INSERT INTO imported(account,ticket,payload) VALUES(?,?,?)
                 ON CONFLICT(account,ticket) DO UPDATE SET payload=excluded.payload

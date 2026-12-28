@@ -1,4 +1,4 @@
-﻿import os
+import os
 import tempfile
 import unittest
 from types import SimpleNamespace as Obj
@@ -27,7 +27,7 @@ class TestJournal(unittest.TestCase):
         self.assertFalse(list(bridge.summarize(rows,[Obj(identifier=123)])))
         a = Obj(server="Demo", login=42, currency="USD", balance=100, equity=100)
         mt = Obj(account_info=lambda:a,terminal_info=lambda:Obj(connected=True),
-                 positions_get=lambda:[],history_deals_get=lambda *_:rows)
+                 history_deals_total=lambda *_:len(rows),positions_get=lambda:[],history_deals_get=lambda *_:rows)
         bridge.sync(mt,app.get_db)
         data = c.get(base+"data").json
         self.assertEqual(data["rows"][0]["profit_loss"],10.5)
@@ -40,6 +40,7 @@ class TestJournal(unittest.TestCase):
         self.assertEqual(len(c.get(base+"data").json["accounts"]),2)
         a.login = 42
         bridge.sync(mt,app.get_db)
+        self.assertEqual(c.get(base+"data").json["coverage"]["fills"],3)
         saved = c.get(base+"data").json["rows"]
         self.assertEqual(len(saved),1)
         self.assertEqual(saved[0]["notes"],"review")

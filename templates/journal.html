@@ -1,4 +1,4 @@
-﻿<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ledger · Trade journal</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a101a;color:#eff4fc;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums;--muted:#97a9bf;--line:#263347;--mint:#52e1b1}
@@ -41,6 +41,7 @@ function render(){
  const {account,rows,live}=data, active=account&&account===live.account&&Date.now()/1000-live.updated<35&&live.message==='MT5 connected'
  $('status').textContent=live.message+(live.updated?' · '+new Date(live.updated*1000).toLocaleTimeString():'')
  $('balance').textContent=active?'Balance '+num(live.balance)+'   ·   Equity '+num(live.equity)+'   ·   '+live.positions.length+' open':account?'Saved history · live values unavailable':'Manual records · check legacy P&L against broker statements'
+ if(data.coverage?.fills)$('balance').textContent+=' · '+data.coverage.fills+' fills since '+new Date(data.coverage.first).toISOString().slice(0,10)+' UTC'
  const match=t=>[t.asset,t.strategy,t.notes,t.session,t.trade_type,t.ticket].join(' ').toLowerCase().includes($('search').value.toLowerCase())
  const days=+$('period').value
  const closed=rows.filter(t=>t.status!=='open'&&match(t)&&(!days||Date.parse(t.date)>=Date.now()-days*86400000)).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
